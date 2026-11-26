@@ -1,0 +1,7 @@
+{
+  "/api": {
+    "target": "https://jw-cobranca.up.railway.app",
+    "secure": true,
+    "changeOrigin": true
+  }
+}

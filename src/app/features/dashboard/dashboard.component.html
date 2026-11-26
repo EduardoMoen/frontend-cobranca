@@ -1,0 +1,32 @@
+<div class="page-container">
+  <h1>Bem-vindo, {{ currentUser()?.fullName }}</h1>
+  <p class="subtitle">
+    Sistema de Cobrança Escolar
+    @if (currentUser()?.escritorioNome) {
+      · {{ currentUser()?.escritorioNome }}
+    }
+  </p>
+
+  @if (!currentUser()?.escritorioId) {
+    <mat-card class="welcome-card warn-card">
+      <mat-card-content>
+        <mat-icon class="warn-icon">warning</mat-icon>
+        <p>
+          Seu usuário não está vinculado a um escritório. As listagens por escritório (entidades,
+          escolas, responsáveis, dívidas etc.) ficarão vazias. Peça ao administrador para definir o
+          escritório do seu usuário no admin do Django.
+        </p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  <mat-card class="welcome-card">
+    <mat-card-content>
+      <mat-icon class="welcome-icon">school</mat-icon>
+      <p>
+        Use o menu lateral para navegar entre os cadastros.
+        As métricas e gráficos serão adicionados em uma próxima etapa.
+      </p>
+    </mat-card-content>
+  </mat-card>
+</div>

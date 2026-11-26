@@ -1,0 +1,78 @@
+<div class="page-container">
+  <div class="header">
+    <h1>Responsáveis</h1>
+    <button mat-flat-button color="primary" (click)="openForm(null)">
+      <mat-icon>add</mat-icon> Novo Responsável
+    </button>
+  </div>
+
+  <mat-card>
+    <mat-card-content>
+      <div class="search-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Entidade</mat-label>
+          <mat-select [(ngModel)]="filterEntidadeId">
+            <mat-option [value]="''">Todas</mat-option>
+            @for (ent of entidades(); track ent.id) {
+              <mat-option [value]="ent.id">{{ ent.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nome</mat-label>
+          <input matInput [(ngModel)]="filterNome" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>CPF</mat-label>
+          <input matInput [(ngModel)]="filterCpf" />
+        </mat-form-field>
+        <button mat-flat-button color="primary" (click)="search()">
+          <mat-icon>search</mat-icon> Pesquisar
+        </button>
+      </div>
+
+      <div class="table-container">
+        <table mat-table [dataSource]="items()">
+          <ng-container matColumnDef="cpf">
+            <th mat-header-cell *matHeaderCellDef>CPF</th>
+            <td mat-cell *matCellDef="let item">{{ item.cpf }}</td>
+          </ng-container>
+          <ng-container matColumnDef="nome">
+            <th mat-header-cell *matHeaderCellDef>Nome</th>
+            <td mat-cell *matCellDef="let item">{{ item.nome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="entidadeNome">
+            <th mat-header-cell *matHeaderCellDef>Entidade</th>
+            <td mat-cell *matCellDef="let item">{{ item.entidadeNome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="telefones">
+            <th mat-header-cell *matHeaderCellDef>Telefones</th>
+            <td mat-cell *matCellDef="let item">{{ item.telefones }}</td>
+          </ng-container>
+          <ng-container matColumnDef="acoes">
+            <th mat-header-cell *matHeaderCellDef class="acoes-col">Ações</th>
+            <td mat-cell *matCellDef="let item" class="acoes-col">
+              <button mat-icon-button color="primary" (click)="openForm(item)"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button color="warn" (click)="remove(item)"><mat-icon>delete</mat-icon></button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+
+        @if (items().length === 0) {
+          <p class="empty">Nenhum registro encontrado.</p>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

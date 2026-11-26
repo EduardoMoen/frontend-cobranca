@@ -1,0 +1,112 @@
+<h2 mat-dialog-title>{{ isEdit() ? 'Editar Responsável' : 'Novo Responsável' }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="dialog-form">
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>CPF</mat-label>
+        <input matInput formControlName="cpf" maxlength="14" />
+        @if (form.controls.cpf.hasError('required') && form.controls.cpf.touched) {
+          <mat-error>Informe o CPF</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="grow">
+        <mat-label>Nome</mat-label>
+        <input matInput formControlName="nome" />
+        @if (form.controls.nome.hasError('required') && form.controls.nome.touched) {
+          <mat-error>Informe o nome</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Entidade</mat-label>
+      <mat-select formControlName="entidadeId">
+        @for (ent of entidades(); track ent.id) {
+          <mat-option [value]="ent.id">{{ ent.nome }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.entidadeId.hasError('required') && form.controls.entidadeId.touched) {
+        <mat-error>Selecione a entidade</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Nascimento</mat-label>
+        <input matInput type="date" formControlName="nascimento" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Estado Civil</mat-label>
+        <mat-select formControlName="estadoCivil">
+          <mat-option [value]="''">—</mat-option>
+          @for (ec of estadosCivis; track ec) {
+            <mat-option [value]="ec">{{ ec }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>RG</mat-label>
+        <input matInput formControlName="rg" maxlength="20" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Emissão do RG</mat-label>
+        <input matInput type="date" formControlName="rgEmissao" />
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Endereço</mat-label>
+      <input matInput formControlName="endereco" />
+    </mat-form-field>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Complemento</mat-label>
+        <input matInput formControlName="complemento" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Bairro</mat-label>
+        <input matInput formControlName="bairro" />
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Cidade</mat-label>
+        <input matInput formControlName="cidade" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="uf-field">
+        <mat-label>UF</mat-label>
+        <input matInput formControlName="uf" maxlength="2" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="cep-field">
+        <mat-label>CEP</mat-label>
+        <input matInput formControlName="cep" maxlength="9" />
+      </mat-form-field>
+    </div>
+
+    <div class="form-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Telefones</mat-label>
+        <input matInput formControlName="telefones" />
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="grow">
+        <mat-label>E-mail</mat-label>
+        <input matInput formControlName="email" />
+        @if (form.controls.email.hasError('email')) {
+          <mat-error>E-mail inválido</mat-error>
+        }
+      </mat-form-field>
+    </div>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" (click)="save()">Salvar</button>
+</mat-dialog-actions>

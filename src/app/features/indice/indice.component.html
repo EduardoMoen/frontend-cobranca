@@ -1,0 +1,94 @@
+<div class="page-container">
+  <h1>Índices</h1>
+
+  <mat-card class="form-card">
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="save()" class="form-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Ano</mat-label>
+          <input matInput type="number" formControlName="ano" />
+          @if (form.controls.ano.invalid && form.controls.ano.touched) {
+            <mat-error>Ano inválido</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Mês</mat-label>
+          <input matInput type="number" formControlName="mes" min="1" max="12" />
+          @if (form.controls.mes.invalid && form.controls.mes.touched) {
+            <mat-error>Mês de 1 a 12</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Índice</mat-label>
+          <input matInput type="number" step="0.00000001" formControlName="valorIndice" />
+          @if (form.controls.valorIndice.invalid && form.controls.valorIndice.touched) {
+            <mat-error>Valor inválido</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="form-buttons">
+          <button mat-flat-button color="primary" type="submit">
+            <mat-icon>{{ editingId() !== null ? 'save' : 'add' }}</mat-icon>
+            {{ editingId() !== null ? 'Atualizar' : 'Adicionar' }}
+          </button>
+          @if (editingId() !== null) {
+            <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+          }
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="list-card">
+    <mat-card-content>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Pesquisar por ano</mat-label>
+        <input matInput #anoInput type="number" (keyup.enter)="searchByAno(anoInput.value)" />
+        <button mat-icon-button matSuffix (click)="searchByAno(anoInput.value)">
+          <mat-icon>search</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <div class="table-container">
+        <table mat-table [dataSource]="items()">
+          <ng-container matColumnDef="ano">
+            <th mat-header-cell *matHeaderCellDef>Ano</th>
+            <td mat-cell *matCellDef="let item">{{ item.ano }}</td>
+          </ng-container>
+          <ng-container matColumnDef="mes">
+            <th mat-header-cell *matHeaderCellDef>Mês</th>
+            <td mat-cell *matCellDef="let item">{{ item.mes }}</td>
+          </ng-container>
+          <ng-container matColumnDef="valorIndice">
+            <th mat-header-cell *matHeaderCellDef>Índice</th>
+            <td mat-cell *matCellDef="let item">{{ item.valorIndice }}</td>
+          </ng-container>
+          <ng-container matColumnDef="acoes">
+            <th mat-header-cell *matHeaderCellDef class="acoes-col">Ações</th>
+            <td mat-cell *matCellDef="let item" class="acoes-col">
+              <button mat-icon-button color="primary" (click)="edit(item)"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button color="warn" (click)="remove(item)"><mat-icon>delete</mat-icon></button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+
+        @if (items().length === 0) {
+          <p class="empty">Nenhum registro encontrado.</p>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

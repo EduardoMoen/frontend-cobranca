@@ -1,0 +1,761 @@
+<div class="page-container">
+  <!-- ═══ Cabeçalho: título, ações e navegador de registros ═══ -->
+  <div class="header">
+    <h1>
+      Dívidas
+      @if (isNew()) {
+        <span class="badge">Novo registro</span>
+      } @else if (form.dirty) {
+        <span class="badge badge-warn">Alterado</span>
+      }
+    </h1>
+
+    @if (totalCount() > 0) {
+      <nav class="navigator" aria-label="Navegador de registros">
+        <button mat-icon-button (click)="first()" [disabled]="!hasPrevious()" matTooltip="Primeiro" aria-label="Primeiro registro">
+          <mat-icon>first_page</mat-icon>
+        </button>
+        <button mat-stroked-button (click)="previous()" [disabled]="!hasPrevious()" aria-label="Registro anterior">
+          <mat-icon>chevron_left</mat-icon> Anterior
+        </button>
+        <span class="nav-position" aria-live="polite">
+          @if (position() > 0) {
+            {{ position() }} de {{ totalCount() }}
+          } @else {
+            — de {{ totalCount() }}
+          }
+        </span>
+        <button mat-stroked-button (click)="next()" [disabled]="!hasNext()" aria-label="Próximo registro">
+          Próximo <mat-icon iconPositionEnd>chevron_right</mat-icon>
+        </button>
+        <button mat-icon-button (click)="last()" [disabled]="!hasNext()" matTooltip="Último" aria-label="Último registro">
+          <mat-icon>last_page</mat-icon>
+        </button>
+      </nav>
+    }
+
+    <div class="actions">
+      <button mat-stroked-button (click)="newRecord()">
+        <mat-icon>add</mat-icon> Novo
+      </button>
+      <button mat-stroked-button (click)="cancel()" [disabled]="!form.dirty">
+        <mat-icon>undo</mat-icon> Cancelar
+      </button>
+      <button mat-stroked-button color="warn" (click)="remove()" [disabled]="isNew()">
+        <mat-icon>delete</mat-icon> Excluir
+      </button>
+      <button mat-stroked-button [matMenuTriggerFor]="acoesMenu" [disabled]="isNew()">
+        <mat-icon>more_vert</mat-icon> Ações
+      </button>
+      <mat-menu #acoesMenu="matMenu">
+        <button mat-menu-item (click)="calcularResponsavel()">
+          <mat-icon>calculate</mat-icon>
+          <span>Calcular dívidas do responsável</span>
+        </button>
+        <button mat-menu-item (click)="zerarJurosResponsavel()">
+          <mat-icon>money_off</mat-icon>
+          <span>Zerar juros do responsável</span>
+        </button>
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="abrirDocumento('extrato')">
+          <mat-icon>receipt_long</mat-icon>
+          <span>Extrato do responsável (PDF)</span>
+        </button>
+        <button mat-menu-item (click)="abrirDocumento('carta')">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>Carta do responsável (PDF)</span>
+        </button>
+        <button mat-menu-item (click)="abrirDocumento('carta-word')">
+          <mat-icon>description</mat-icon>
+          <span>Carta do responsável (Word)</span>
+        </button>
+        <mat-divider></mat-divider>
+        <button mat-menu-item (click)="abrirDocumento('carta-escola')" [disabled]="!current()?.escolaId">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>Cartas da escola (PDF)</span>
+        </button>
+        <button mat-menu-item (click)="abrirDocumento('carta-escola-word')" [disabled]="!current()?.escolaId">
+          <mat-icon>description</mat-icon>
+          <span>Cartas da escola (Word)</span>
+        </button>
+        <button mat-menu-item (click)="abrirDocumento('carta-entidade')">
+          <mat-icon>picture_as_pdf</mat-icon>
+          <span>Cartas da entidade (PDF)</span>
+        </button>
+        <button mat-menu-item (click)="abrirDocumento('carta-entidade-word')">
+          <mat-icon>description</mat-icon>
+          <span>Cartas da entidade (Word)</span>
+        </button>
+      </mat-menu>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="saving() || (!form.dirty && !isNew())">
+        <mat-icon>save</mat-icon> Salvar
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ Abas ═══ -->
+  <mat-card class="tabs-card">
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" preserveContent>
+
+        <!-- ─────────────── Aba: Dívida ─────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            Dívida
+            @if (form.invalid && form.touched) {
+              <mat-icon class="tab-error" aria-label="Campos obrigatórios pendentes">error</mat-icon>
+            }
+          </ng-template>
+
+          <div class="tab-body">
+            <!-- Linha 1 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col" [class.readonly]="form.controls.entidadeId.disabled">
+                <mat-label>Entidade</mat-label>
+                <mat-select formControlName="entidadeId" required (selectionChange)="onEntidadeSelected()">
+                  @for (e of entidades(); track e.id) {
+                    <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+                  }
+                </mat-select>
+                @if (form.controls.entidadeId.disabled) {
+                  <mat-icon matSuffix class="lock-icon" matTooltip="A entidade não pode ser alterada" aria-label="Entidade bloqueada">lock</mat-icon>
+                }
+                @if (form.controls.entidadeId.hasError('required')) {
+                  <mat-error>Selecione a entidade</mat-error>
+                }
+              </mat-form-field>
+
+              <app-responsavel-autocomplete
+                class="col col-2"
+                formControlName="responsavelId"
+                label="Responsável"
+                [required]="true"
+                [entidadeId]="form.controls.entidadeId.value"
+                [initialOption]="responsavelOption()"
+                disabledHint="Informe a entidade primeiro"
+              />
+            </div>
+
+            <!-- Linha 2 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Tipo de cobrança</mat-label>
+                <mat-select formControlName="tipoCobrancaId" required>
+                  @for (t of tiposCobranca(); track t.id) {
+                    <mat-option [value]="t.id">{{ t.nome }}</mat-option>
+                  }
+                </mat-select>
+                @if (form.controls.tipoCobrancaId.hasError('required')) {
+                  <mat-error>Selecione o tipo</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Nº da cobrança</mat-label>
+                <input matInput formControlName="numeroCobranca" maxlength="20" required />
+                @if (form.controls.numeroCobranca.hasError('required')) {
+                  <mat-error>Informe o número</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>1ª importação</mat-label>
+                <input matInput [value]="(current()?.dataPrimeiraImportacao | date: 'dd/MM/yyyy') ?? ''" readonly tabindex="-1" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Última importação</mat-label>
+                <input matInput [value]="(current()?.dataUltimaImportacao | date: 'dd/MM/yyyy') ?? ''" readonly tabindex="-1" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Cód. cobrança</mat-label>
+                <input matInput [value]="current()?.codigoCobranca ?? ''" readonly tabindex="-1" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 3 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Banco</mat-label>
+                <mat-select formControlName="bancoId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (b of bancos(); track b.id) {
+                    <mat-option [value]="b.id">{{ b.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Agência</mat-label>
+                <input matInput formControlName="agencia" maxlength="10" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Conta</mat-label>
+                <input matInput formControlName="conta" maxlength="50" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Alínea</mat-label>
+                <mat-select formControlName="alineaId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (a of alineas(); track a.id) {
+                    <mat-option [value]="a.id">{{ a.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 4 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Vencimento</mat-label>
+                <input matInput type="date" formControlName="dataVencimento" required />
+                @if (form.controls.dataVencimento.hasError('required')) {
+                  <mat-error>Informe o vencimento</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Valor da cobrança</mat-label>
+                <input matInput appMoney formControlName="valorCobranca" required />
+                @if (form.controls.valorCobranca.hasError('required')) {
+                  <mat-error>Informe o valor</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Valor (ação)</mat-label>
+                <input matInput appMoney formControlName="valorCobrancaAcao" />
+              </mat-form-field>
+
+              <div class="col check">
+                <mat-checkbox formControlName="statusValorAcao">Valor ação</mat-checkbox>
+              </div>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Parcela</mat-label>
+                <input matInput formControlName="parcela" maxlength="50" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Multa</mat-label>
+                <input matInput appMoney formControlName="valorMulta" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Juro</mat-label>
+                <input matInput appMoney formControlName="valorJuro" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 5 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Acerto mantenedora</mat-label>
+                <input matInput type="date" formControlName="dataAcertoMantenedora" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Valor pago</mat-label>
+                <input matInput appMoney formControlName="valorPago" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Nº do contrato</mat-label>
+                <input matInput formControlName="numeroContrato" maxlength="50" />
+              </mat-form-field>
+
+              <app-responsavel-autocomplete
+                class="col col-2"
+                formControlName="responsavelAtualId"
+                label="Responsável atual"
+                [entidadeId]="form.controls.entidadeId.value"
+                [initialOption]="responsavelAtualOption()"
+                disabledHint="Informe a entidade primeiro"
+              />
+            </div>
+
+            <!-- Linha 6 -->
+            <div class="row">
+              <div class="col check">
+                <mat-checkbox formControlName="statusBolsista">Bolsista</mat-checkbox>
+              </div>
+
+              <div class="col check">
+                <mat-checkbox formControlName="statusEstornado">Estornado</mat-checkbox>
+              </div>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Código do aluno</mat-label>
+                <input matInput type="number" step="1" formControlName="codigoAluno" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col col-2">
+                <mat-label>Nome do aluno</mat-label>
+                <input matInput formControlName="nomeAluno" maxlength="100" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Série</mat-label>
+                <input matInput formControlName="serie" maxlength="50" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Ano</mat-label>
+                <input matInput type="number" step="1" formControlName="ano" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 7 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col col-2">
+                <mat-label>Escola</mat-label>
+                <mat-select formControlName="escolaId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (e of escolasDaEntidade(); track e.id) {
+                    <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+                  }
+                </mat-select>
+                @if (form.controls.escolaId.disabled) {
+                  <mat-hint>Informe a entidade primeiro</mat-hint>
+                } @else if (escolasDaEntidade().length === 0) {
+                  <mat-hint>Nenhuma escola cadastrada para esta entidade</mat-hint>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Alterado em</mat-label>
+                <input matInput [value]="(current()?.alteradoEm | date: 'dd/MM/yyyy HH:mm') ?? ''" readonly tabindex="-1" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Alterado por</mat-label>
+                <input matInput [value]="current()?.alteradoPorNome ?? ''" readonly tabindex="-1" />
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- ─────────────── Aba: Cálculo ─────────────── -->
+        <mat-tab label="Cálculo">
+          <div class="tab-body">
+            <!-- Linha 1 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Início do juro</mat-label>
+                <input matInput type="date" formControlName="dataInicioJuro" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Acerto JW</mat-label>
+                <input matInput type="date" formControlName="dataAcertoJw" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Nº de dias</mat-label>
+                <input matInput type="number" step="1" formControlName="numeroDias" (focus)="onFocusNumeroDias()" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 2 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Mês início correção</mat-label>
+                <input matInput type="number" min="1" max="12" formControlName="mesInicioCorrecao" (focus)="onFocusMesInicio()" />
+                @if (form.controls.mesInicioCorrecao.invalid) {
+                  <mat-error>Mês de 1 a 12</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Ano início correção</mat-label>
+                <input matInput type="number" formControlName="anoInicioCorrecao" (focus)="onFocusAnoInicio()" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Índice inicial</mat-label>
+                <input matInput type="number" formControlName="indiceInicial" readonly (focus)="onFocusIndiceInicial()" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 3 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Mês fim correção</mat-label>
+                <input matInput type="number" min="1" max="12" formControlName="mesFimCorrecao" (focus)="onFocusMesFim()" />
+                @if (form.controls.mesFimCorrecao.invalid) {
+                  <mat-error>Mês de 1 a 12</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Ano fim correção</mat-label>
+                <input matInput type="number" formControlName="anoFimCorrecao" (focus)="onFocusAnoFim()" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Índice final</mat-label>
+                <input matInput type="number" formControlName="indiceFinal" readonly (focus)="onFocusIndiceFinal()" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Valor corrigido</mat-label>
+                <input matInput appMoney formControlName="valorCorrigido" (focus)="onFocusValorCorrigido()" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 4 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>% multa</mat-label>
+                <input matInput type="number" step="0.000001" formControlName="percentualMulta"
+                       (focus)="onFocusPercentualMulta()" (input)="recalcMultaJw()" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Multa JW</mat-label>
+                <input matInput appMoney formControlName="valorMultaJw" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>% juros</mat-label>
+                <input matInput type="number" step="0.000001" formControlName="percentualJuros"
+                       (focus)="onFocusPercentualJuros()" (input)="recalcJuroJw()" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Juro JW</mat-label>
+                <input matInput appMoney formControlName="valorJuroJw" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Subtotal</mat-label>
+                <input matInput appMoney formControlName="valorSubtotal" (focus)="onFocusValorSubtotal()" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 5 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>% honorários</mat-label>
+                <input matInput type="number" step="0.000001" formControlName="percentualHonorarios"
+                       (focus)="onFocusPercentualHonorarios()" (input)="recalcHonorarios()" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Honorários</mat-label>
+                <input matInput appMoney formControlName="valorHonorarios" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Valor total</mat-label>
+                <input matInput appMoney formControlName="valorTotal" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 6 -->
+            <div class="row">
+              <div class="col check">
+                <mat-checkbox formControlName="statusPagoJw">Pago JW</mat-checkbox>
+              </div>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Data pago JW</mat-label>
+                <input matInput type="date" formControlName="dataPagoJw" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Valor cobrado</mat-label>
+                <input matInput appMoney formControlName="valorCobrado" />
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- ─────────────── Aba: Complemento ─────────────── -->
+        <mat-tab label="Complemento">
+          <div class="tab-body">
+            <!-- Linha 1 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Nº do recibo</mat-label>
+                <input matInput type="number" step="1" formControlName="numeroRecibo" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col readonly">
+                <mat-label>Impressão da carta</mat-label>
+                <input matInput [value]="(current()?.dataImpressaoCarta | date: 'dd/MM/yyyy') ?? ''" readonly tabindex="-1" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 2 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col col-2">
+                <mat-label>Responsável pela cobrança</mat-label>
+                <input matInput formControlName="nomeResponsavelCobranca" maxlength="100" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Data resp. cobrança</mat-label>
+                <input matInput type="date" formControlName="dataResponsavelCobranca" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 3 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Posição do contrato</mat-label>
+                <mat-select formControlName="posicaoContratoId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (p of posicoesContrato(); track p.id) {
+                    <mat-option [value]="p.id">{{ p.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Posição do cheque</mat-label>
+                <mat-select formControlName="posicaoChequeId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (p of posicoesCheque(); track p.id) {
+                    <mat-option [value]="p.id">{{ p.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Andamento</mat-label>
+                <mat-select formControlName="andamentoId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (a of andamentos(); track a.id) {
+                    <mat-option [value]="a.id">{{ a.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Lugar</mat-label>
+                <mat-select formControlName="lugarId">
+                  <mat-option [value]="null">—</mat-option>
+                  @for (l of lugares(); track l.id) {
+                    <mat-option [value]="l.id">{{ l.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 4 -->
+            <div class="row checks-row">
+              <mat-checkbox formControlName="statusAcao">Ação</mat-checkbox>
+              <mat-checkbox formControlName="statusSpcNaoEnviar">SPC não enviar</mat-checkbox>
+              <mat-checkbox formControlName="statusNaoEnviarCarta">Não enviar carta</mat-checkbox>
+              <mat-checkbox formControlName="statusAcordo">Acordo</mat-checkbox>
+              <mat-checkbox formControlName="statusSpcBaixaManual">SPC baixa manual</mat-checkbox>
+              <mat-checkbox formControlName="statusSpcBaixar">SPC baixar</mat-checkbox>
+              <mat-checkbox formControlName="statusCancelado">Cancelada</mat-checkbox>
+            </div>
+
+            @if (current()?.acordoData) {
+              <div class="row">
+                <mat-form-field appearance="outline" class="col readonly">
+                  <mat-label>Acordo em</mat-label>
+                  <input matInput [value]="(current()?.acordoData | date: 'dd/MM/yyyy') ?? ''" readonly tabindex="-1" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" class="col readonly">
+                  <mat-label>Valor do acordo</mat-label>
+                  <input matInput [value]="(current()?.acordoValor | currency) ?? ''" readonly tabindex="-1" />
+                </mat-form-field>
+              </div>
+            }
+
+            <!-- Linha 5 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Pasta</mat-label>
+                <input matInput formControlName="pasta" maxlength="255" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Nº da vara</mat-label>
+                <input matInput formControlName="numeroVara" maxlength="255" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Nº do processo</mat-label>
+                <input matInput formControlName="numeroProcesso" maxlength="255" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Data da ação</mat-label>
+                <input matInput type="date" formControlName="dataAcao" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 6 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Envio SPC</mat-label>
+                <input matInput type="date" formControlName="dataSpcEnvio" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Status envio SPC</mat-label>
+                <input matInput formControlName="statusSpcEnvio" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Baixa SPC</mat-label>
+                <input matInput type="date" formControlName="dataSpcBaixa" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Status baixa SPC</mat-label>
+                <input matInput formControlName="statusSpcBaixa" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Remessa envio SPC</mat-label>
+                <input matInput type="number" step="1" formControlName="remessaSpcEnvio" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="col">
+                <mat-label>Remessa baixa SPC</mat-label>
+                <input matInput type="number" step="1" formControlName="remessaSpcBaixa" />
+              </mat-form-field>
+            </div>
+
+            <!-- Linha 7 -->
+            <div class="row">
+              <mat-form-field appearance="outline" class="col col-fixed">
+                <mat-label>Acerto JW mantenedora</mat-label>
+                <input matInput type="date" formControlName="dataAcertoJwMantenedora" />
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- ─────────────── Aba: Observações ─────────────── -->
+        <mat-tab label="Observações">
+          <div class="tab-body">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Observações</mat-label>
+              <textarea matInput formControlName="obsJw" rows="10"></textarea>
+            </mat-form-field>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </form>
+  </mat-card>
+
+  <!-- ═══ Grid de consulta ═══ -->
+  <mat-card class="grid-card">
+    <mat-card-content>
+      <form [formGroup]="filterForm" (ngSubmit)="search()" class="filter-row">
+        <mat-form-field appearance="outline" class="filter">
+          <mat-label>Entidade</mat-label>
+          <mat-select formControlName="entidadeId" (selectionChange)="onFilterEntidadeChange()">
+            <mat-option [value]="null">Todas</mat-option>
+            @for (e of entidades(); track e.id) {
+              <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <app-responsavel-autocomplete
+          class="filter filter-wide"
+          formControlName="responsavelId"
+          label="Responsável"
+          [entidadeId]="filterForm.controls.entidadeId.value"
+        />
+
+        <mat-form-field appearance="outline" class="filter">
+          <mat-label>Nº da cobrança</mat-label>
+          <input matInput formControlName="numeroCobranca" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter">
+          <mat-label>Código do aluno</mat-label>
+          <input matInput type="number" step="1" formControlName="codigoAluno" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="filter">
+          <mat-label>Ano</mat-label>
+          <input matInput type="number" step="1" formControlName="ano" />
+        </mat-form-field>
+
+        <div class="filter-actions">
+          <button mat-flat-button color="primary" type="submit">
+            <mat-icon>search</mat-icon> Pesquisar
+          </button>
+          <button mat-button type="button" (click)="clearFilters()">Limpar</button>
+        </div>
+      </form>
+
+      @if (loadingGrid()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      }
+
+      <div class="table-container">
+        <table mat-table [dataSource]="items()">
+          <ng-container matColumnDef="numeroCobranca">
+            <th mat-header-cell *matHeaderCellDef>Nº cobrança</th>
+            <td mat-cell *matCellDef="let item">{{ item.numeroCobranca }}</td>
+          </ng-container>
+          <ng-container matColumnDef="parcela">
+            <th mat-header-cell *matHeaderCellDef>Parcela</th>
+            <td mat-cell *matCellDef="let item">{{ item.parcela }}</td>
+          </ng-container>
+          <ng-container matColumnDef="entidadeNome">
+            <th mat-header-cell *matHeaderCellDef>Entidade</th>
+            <td mat-cell *matCellDef="let item">{{ item.entidadeNome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="responsavelNome">
+            <th mat-header-cell *matHeaderCellDef>Responsável</th>
+            <td mat-cell *matCellDef="let item">{{ item.responsavelNome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="tipoCobrancaNome">
+            <th mat-header-cell *matHeaderCellDef>Tipo</th>
+            <td mat-cell *matCellDef="let item">{{ item.tipoCobrancaNome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="dataVencimento">
+            <th mat-header-cell *matHeaderCellDef>Vencimento</th>
+            <td mat-cell *matCellDef="let item">{{ item.dataVencimento | date: 'dd/MM/yyyy' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="valorCobranca">
+            <th mat-header-cell *matHeaderCellDef class="num">Valor</th>
+            <td mat-cell *matCellDef="let item" class="num">{{ item.valorCobranca | currency }}</td>
+          </ng-container>
+          <ng-container matColumnDef="nomeAluno">
+            <th mat-header-cell *matHeaderCellDef>Aluno</th>
+            <td mat-cell *matCellDef="let item">{{ item.nomeAluno }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: displayedColumns; let i = index"
+            class="clickable"
+            [class.selected]="i === selectedIndex()"
+            (click)="onRowClick(i)"
+            (keydown.enter)="onRowClick(i)"
+            tabindex="0"
+          ></tr>
+        </table>
+
+        @if (!loadingGrid() && items().length === 0) {
+          <p class="empty">Nenhuma dívida encontrada.</p>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,28 @@
+h1 {
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.form-card {
+  margin-bottom: 16px;
+}
+
+.nome-field {
+  flex: 1 1 300px;
+}
+
+.search-field {
+  max-width: 400px;
+  margin-bottom: 8px;
+}
+
+.acoes-col {
+  width: 120px;
+  text-align: right;
+}
+
+.empty {
+  text-align: center;
+  color: rgba(0, 0, 0, 0.5);
+  padding: 24px;
+}

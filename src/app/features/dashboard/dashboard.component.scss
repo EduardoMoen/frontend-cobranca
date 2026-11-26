@@ -1,0 +1,32 @@
+h1 {
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.subtitle {
+  color: rgba(0, 0, 0, 0.6);
+  margin-top: 0;
+}
+
+.welcome-card {
+  margin-top: 24px;
+}
+
+.welcome-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: #1976d2;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.warn-card {
+  border-left: 4px solid #e65100;
+}
+
+.warn-icon {
+  color: #e65100;
+  display: block;
+  margin-bottom: 8px;
+}

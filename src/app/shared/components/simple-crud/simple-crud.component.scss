@@ -1,0 +1,44 @@
+h1 {
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.form-card {
+  margin-bottom: 16px;
+}
+
+.inline-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.codigo-field {
+  flex: 0 1 140px;
+}
+
+.codigo-col {
+  width: 100px;
+}
+
+.nome-field {
+  flex: 1 1 300px;
+}
+
+.search-field {
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: 8px;
+}
+
+.acoes-col {
+  width: 120px;
+  text-align: right;
+}
+
+.empty {
+  text-align: center;
+  color: rgba(0, 0, 0, 0.5);
+  padding: 24px;
+}

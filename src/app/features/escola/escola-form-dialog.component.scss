@@ -1,0 +1,32 @@
+.dialog-form {
+  min-width: 500px;
+  padding-top: 8px;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.form-row mat-form-field {
+  flex: 1 1 150px;
+}
+
+.grow {
+  flex: 2 1 250px;
+}
+
+.uf-field {
+  flex: 0 0 80px;
+}
+
+.cep-field {
+  flex: 0 0 120px;
+}
+
+@media (max-width: 599px) {
+  .dialog-form {
+    min-width: unset;
+  }
+}

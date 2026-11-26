@@ -1,0 +1,99 @@
+<div class="page-container">
+  <h1>Escritórios</h1>
+
+  <mat-card class="form-card">
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="nome-field">
+            <mat-label>Nome</mat-label>
+            <input matInput formControlName="nome" />
+            @if (form.controls.nome.hasError('required') && form.controls.nome.touched) {
+              <mat-error>Informe o nome</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>E-mail</mat-label>
+            <input matInput formControlName="email" />
+            @if (form.controls.email.hasError('email')) {
+              <mat-error>E-mail inválido</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="nome-field">
+            <mat-label>Endereço</mat-label>
+            <input matInput formControlName="endereco" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Telefone</mat-label>
+            <input matInput formControlName="fone" />
+          </mat-form-field>
+        </div>
+
+        <div class="form-actions">
+          @if (editingId() !== null) {
+            <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+          }
+          <button mat-flat-button color="primary" type="submit">
+            {{ editingId() !== null ? 'Atualizar' : 'Adicionar' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="list-card">
+    <mat-card-content>
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Pesquisar por nome</mat-label>
+        <input matInput #nomeInput (keyup.enter)="search(nomeInput.value)" />
+        <button mat-icon-button matSuffix (click)="search(nomeInput.value)">
+          <mat-icon>search</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <div class="table-container">
+        <table mat-table [dataSource]="items()">
+          <ng-container matColumnDef="nome">
+            <th mat-header-cell *matHeaderCellDef>Nome</th>
+            <td mat-cell *matCellDef="let item">{{ item.nome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef>E-mail</th>
+            <td mat-cell *matCellDef="let item">{{ item.email }}</td>
+          </ng-container>
+          <ng-container matColumnDef="fone">
+            <th mat-header-cell *matHeaderCellDef>Telefone</th>
+            <td mat-cell *matCellDef="let item">{{ item.fone }}</td>
+          </ng-container>
+          <ng-container matColumnDef="acoes">
+            <th mat-header-cell *matHeaderCellDef class="acoes-col">Ações</th>
+            <td mat-cell *matCellDef="let item" class="acoes-col">
+              <button mat-icon-button color="primary" (click)="edit(item)"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button color="warn" (click)="remove(item)"><mat-icon>delete</mat-icon></button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+
+        @if (items().length === 0) {
+          <p class="empty">Nenhum registro encontrado.</p>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

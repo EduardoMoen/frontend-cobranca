@@ -1,0 +1,51 @@
+<mat-toolbar color="primary" class="toolbar">
+  <button mat-icon-button (click)="toggleSidenav()" aria-label="Menu">
+    <mat-icon>menu</mat-icon>
+  </button>
+  <span class="toolbar-title">Cobrança Escolar</span>
+  @if (currentUser()?.escritorioNome) {
+    <span class="toolbar-escritorio">{{ currentUser()?.escritorioNome }}</span>
+  }
+  <span class="spacer"></span>
+  <button mat-button [matMenuTriggerFor]="userMenu">
+    <mat-icon>account_circle</mat-icon>
+    {{ currentUser()?.fullName }}
+  </button>
+  <mat-menu #userMenu="matMenu">
+    <a mat-menu-item [href]="adminUrl + 'password_change/'" target="_blank" rel="noopener">
+      <mat-icon>lock</mat-icon>
+      <span>Alterar senha (admin)</span>
+    </a>
+    <button mat-menu-item (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Sair</span>
+    </button>
+  </mat-menu>
+</mat-toolbar>
+
+<mat-sidenav-container class="sidenav-container">
+  <mat-sidenav [opened]="sidenavOpen()" mode="side" class="sidenav">
+    <mat-nav-list>
+      @for (item of menuItems; track item.label) {
+        @if ((!item.superuserOnly || isSuperuser()) && (!item.requiresEscritorio || hasEscritorio())) {
+          @if (item.externalUrl) {
+            <a mat-list-item [href]="item.externalUrl" target="_blank" rel="noopener">
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+              <mat-icon matListItemMeta class="external-icon">open_in_new</mat-icon>
+            </a>
+          } @else {
+            <a mat-list-item [routerLink]="item.route" routerLinkActive="active-link">
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
+          }
+        }
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <router-outlet></router-outlet>
+  </mat-sidenav-content>
+</mat-sidenav-container>
