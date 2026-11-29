@@ -269,3 +269,68 @@ export interface DividaListItem {
   responsavelId: string;
   escolaId: string | null;
 }
+
+// ─── Acordo ──────────────────────────────────────────────
+/** Linha do grid de acordos. */
+export interface AcordoResumo {
+  id: string;
+  data: string;
+  valor: number;
+  responsavelId: string;
+  responsavelNome: string;
+  responsavelCpf: string;
+  qtdDividas: number;
+  qtdParcelas: number;
+  qtdPagas: number;
+}
+
+/** Linha da tabela acordo_parcela. */
+export interface AcordoParcela {
+  id: string | null;
+  vencimento: string;
+  valor: number;
+  dataPagamento: string | null;
+  /** Já tem baixa distribuída nas dívidas (não pode mais ser alterada). */
+  baixada: boolean;
+}
+
+/** Dívida vinculada (ou a vincular) ao acordo. */
+export interface AcordoDivida {
+  id: string;
+  entidadeId: string;
+  entidadeNome: string;
+  responsavelId: string;
+  responsavelNome: string;
+  numeroCobranca: string;
+  parcela: string | null;
+  dataVencimento: string;
+  valorCobranca: number;
+  nomeAluno: string | null;
+  /** Preenchidos na busca: indica se a dívida já está em algum acordo. */
+  emAcordo?: boolean;
+  acordoId?: string | null;
+  acordoData?: string | null;
+}
+
+export interface AcordoDetalhe {
+  id: string;
+  data: string;
+  valor: number;
+  entidadeId: string;
+  responsavelId: string;
+  responsavelNome: string;
+  responsavelCpf: string;
+  parcelas: AcordoParcela[];
+  dividas: AcordoDivida[];
+  /** Alguma parcela já baixada: acordo fica somente leitura. */
+  temBaixas: boolean;
+}
+
+/** Dados gravados ao clicar em Gravar. */
+export interface AcordoSave {
+  responsavelId: string;
+  data: string;
+  valor: number;
+  parcelas: { vencimento: string; valor: number; dataPagamento: string | null }[];
+  dividaIds: string[];
+}

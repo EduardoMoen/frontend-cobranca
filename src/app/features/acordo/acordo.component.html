@@ -1,0 +1,339 @@
+<div class="page-container">
+  <!-- ═══ Cabeçalho ═══ -->
+  <div class="header">
+    <h1>
+      Acordos
+      @if (isNew()) {
+        <span class="badge">Novo acordo</span>
+      } @else if (readOnly()) {
+        <span class="badge badge-lock">Somente leitura</span>
+      } @else if (isDirty()) {
+        <span class="badge badge-warn">Alterado</span>
+      }
+    </h1>
+
+    <div class="actions">
+      <button mat-stroked-button (click)="newAcordo()">
+        <mat-icon>add</mat-icon> Novo
+      </button>
+      <button mat-stroked-button (click)="cancel()" [disabled]="!isDirty()">
+        <mat-icon>undo</mat-icon> Cancelar
+      </button>
+      <button mat-stroked-button color="warn" (click)="remove()" [disabled]="isNew() || readOnly()">
+        <mat-icon>delete</mat-icon> Excluir
+      </button>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="saving() || readOnly() || (!isDirty() && !isNew())">
+        <mat-icon>save</mat-icon> Gravar
+      </button>
+    </div>
+  </div>
+
+  @if (readOnly()) {
+    <div class="lock-banner" role="status">
+      <mat-icon>lock</mat-icon>
+      Este acordo tem parcelas baixadas (valores já distribuídos nas dívidas) e não pode mais ser alterado nem excluído.
+    </div>
+  }
+
+  <!-- ═══ Dados do acordo ═══ -->
+  <mat-card class="section-card">
+    <mat-card-content>
+      <h2 class="section-title">Acordo</h2>
+      <form [formGroup]="form" class="row">
+        <mat-form-field class="col" [class.readonly]="form.controls.entidadeId.disabled">
+          <mat-label>Entidade</mat-label>
+          <mat-select formControlName="entidadeId" required (selectionChange)="onEntidadeSelected()">
+            @for (e of entidades(); track e.id) {
+              <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.entidadeId.disabled) {
+            <mat-icon matSuffix class="lock-icon" matTooltip="A entidade não pode ser alterada">lock</mat-icon>
+          }
+          @if (form.controls.entidadeId.hasError('required')) {
+            <mat-error>Selecione a entidade</mat-error>
+          }
+        </mat-form-field>
+
+        <app-responsavel-autocomplete
+          class="col col-2"
+          formControlName="responsavelId"
+          label="Responsável"
+          [required]="true"
+          [entidadeId]="entidadeAtual()"
+          [initialOption]="responsavelOption()"
+          disabledHint="Informe a entidade primeiro"
+        />
+
+        <mat-form-field class="col">
+          <mat-label>Data</mat-label>
+          <input matInput type="date" formControlName="data" required />
+          @if (form.controls.data.hasError('required')) {
+            <mat-error>Informe a data</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field class="col">
+          <mat-label>Valor do acordo</mat-label>
+          <input matInput appMoney formControlName="valor" required />
+          @if (form.controls.valor.invalid) {
+            <mat-error>Informe o valor</mat-error>
+          }
+        </mat-form-field>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="two-cols">
+    <!-- ═══ Dívidas ═══ -->
+    <mat-card class="section-card">
+      <mat-card-content>
+        <h2 class="section-title">
+          Dívidas
+          <span class="section-total">{{ dividas().length }} · {{ totalDividas() | currency }}</span>
+        </h2>
+
+        <form [formGroup]="buscaForm" (ngSubmit)="adicionarDivida()" class="row">
+          <mat-form-field class="col">
+            <mat-label>Entidade</mat-label>
+            <mat-select formControlName="entidadeId">
+              @for (e of entidades(); track e.id) {
+                <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+              }
+            </mat-select>
+            @if (buscaForm.controls.entidadeId.hasError('required') && buscaForm.controls.entidadeId.touched) {
+              <mat-error>Selecione a entidade</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field class="col">
+            <mat-label>Nº da cobrança</mat-label>
+            <input matInput formControlName="numeroCobranca" maxlength="20" />
+            @if (buscaForm.controls.numeroCobranca.hasError('required') && buscaForm.controls.numeroCobranca.touched) {
+              <mat-error>Informe o número</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="inline-actions">
+            <button mat-flat-button color="primary" type="submit" [disabled]="buscando() || readOnly()">
+              <mat-icon>playlist_add</mat-icon> Adicionar
+            </button>
+          </div>
+        </form>
+
+        @if (buscando()) {
+          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+        }
+
+        <div class="table-container">
+          <table mat-table [dataSource]="dividas()">
+            <ng-container matColumnDef="numeroCobranca">
+              <th mat-header-cell *matHeaderCellDef>Nº cobrança</th>
+              <td mat-cell *matCellDef="let d">{{ d.numeroCobranca }}</td>
+            </ng-container>
+            <ng-container matColumnDef="parcela">
+              <th mat-header-cell *matHeaderCellDef>Parcela</th>
+              <td mat-cell *matCellDef="let d">{{ d.parcela }}</td>
+            </ng-container>
+            <ng-container matColumnDef="entidadeNome">
+              <th mat-header-cell *matHeaderCellDef>Entidade</th>
+              <td mat-cell *matCellDef="let d">{{ d.entidadeNome }}</td>
+            </ng-container>
+            <ng-container matColumnDef="responsavelNome">
+              <th mat-header-cell *matHeaderCellDef>Responsável</th>
+              <td mat-cell *matCellDef="let d">{{ d.responsavelNome }}</td>
+            </ng-container>
+            <ng-container matColumnDef="dataVencimento">
+              <th mat-header-cell *matHeaderCellDef>Vencimento</th>
+              <td mat-cell *matCellDef="let d">{{ d.dataVencimento | date: 'dd/MM/yyyy' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="valorCobranca">
+              <th mat-header-cell *matHeaderCellDef class="num">Valor</th>
+              <td mat-cell *matCellDef="let d" class="num">{{ d.valorCobranca | currency }}</td>
+            </ng-container>
+            <ng-container matColumnDef="nomeAluno">
+              <th mat-header-cell *matHeaderCellDef>Aluno</th>
+              <td mat-cell *matCellDef="let d">{{ d.nomeAluno }}</td>
+            </ng-container>
+            <ng-container matColumnDef="acoes">
+              <th mat-header-cell *matHeaderCellDef class="acoes-col"></th>
+              <td mat-cell *matCellDef="let d" class="acoes-col">
+                <button mat-icon-button color="warn" (click)="removerDivida(d)" [disabled]="readOnly()"
+                        matTooltip="Retirar do acordo" aria-label="Retirar dívida do acordo">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="dividaColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: dividaColumns"></tr>
+          </table>
+          @if (dividas().length === 0) {
+            <p class="empty">Nenhuma dívida. Informe a entidade e o nº da cobrança e clique em Adicionar.</p>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- ═══ Parcelas ═══ -->
+    <mat-card class="section-card">
+      <mat-card-content>
+        <h2 class="section-title">
+          Parcelas
+          <span class="section-total">{{ parcelaRows().length }} · {{ totalParcelas() | currency }}</span>
+          <span class="spacer"></span>
+          <button mat-stroked-button type="button" (click)="adicionarParcela()" [disabled]="readOnly()">
+            <mat-icon>add</mat-icon> Parcela
+          </button>
+        </h2>
+
+        @if (parcelaRows().length > 0 && diferenca() !== 0) {
+          <div class="diff-warning" role="status">
+            <mat-icon>warning</mat-icon>
+            A soma das parcelas {{ diferenca() > 0 ? 'está abaixo' : 'passa' }} do valor do acordo em
+            {{ (diferenca() < 0 ? -diferenca() : diferenca()) | currency }}.
+          </div>
+        }
+
+        <div class="table-container">
+          <table mat-table [dataSource]="parcelaRows()" class="parcelas-table">
+            <ng-container matColumnDef="numero">
+              <th mat-header-cell *matHeaderCellDef>#</th>
+              <td mat-cell *matCellDef="let row; let i = index">{{ i + 1 }}</td>
+            </ng-container>
+            <ng-container matColumnDef="vencimento">
+              <th mat-header-cell *matHeaderCellDef>Vencimento</th>
+              <td mat-cell *matCellDef="let row" [formGroup]="row">
+                <mat-form-field class="cell-field">
+                  <input matInput type="date" formControlName="vencimento" required aria-label="Vencimento" />
+                </mat-form-field>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="valor">
+              <th mat-header-cell *matHeaderCellDef>Valor</th>
+              <td mat-cell *matCellDef="let row" [formGroup]="row">
+                <mat-form-field class="cell-field">
+                  <input matInput appMoney formControlName="valor" required aria-label="Valor da parcela" />
+                </mat-form-field>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="dataPagamento">
+              <th mat-header-cell *matHeaderCellDef>Pagamento</th>
+              <td mat-cell *matCellDef="let row" [formGroup]="row">
+                <mat-form-field class="cell-field">
+                  <input matInput type="date" formControlName="dataPagamento" aria-label="Data de pagamento" />
+                </mat-form-field>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="acoes">
+              <th mat-header-cell *matHeaderCellDef class="acoes-col"></th>
+              <td mat-cell *matCellDef="let row; let i = index" class="acoes-col">
+                @if (parcelasBaixadas()[i]) {
+                  <mat-icon class="lock-icon" matTooltip="Parcela baixada">lock</mat-icon>
+                } @else {
+                  <button mat-icon-button color="warn" (click)="removerParcela(i)" [disabled]="readOnly()"
+                          matTooltip="Remover parcela" aria-label="Remover parcela">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="parcelaColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: parcelaColumns"></tr>
+          </table>
+          @if (parcelaRows().length === 0) {
+            <p class="empty">Nenhuma parcela. Clique em "+ Parcela".</p>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- ═══ Grid de acordos ═══ -->
+  <mat-card class="section-card">
+    <mat-card-content>
+      <form [formGroup]="filterForm" (ngSubmit)="search()" class="row">
+        <mat-form-field class="col">
+          <mat-label>Entidade</mat-label>
+          <mat-select formControlName="entidadeId" (selectionChange)="onFilterEntidadeChange()">
+            <mat-option [value]="null">Todas</mat-option>
+            @for (e of entidades(); track e.id) {
+              <mat-option [value]="e.id">{{ e.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <app-responsavel-autocomplete
+          class="col col-2"
+          formControlName="responsavelId"
+          label="Responsável"
+          [entidadeId]="filterForm.controls.entidadeId.value"
+        />
+
+        <div class="inline-actions">
+          <button mat-flat-button color="primary" type="submit">
+            <mat-icon>search</mat-icon> Pesquisar
+          </button>
+          <button mat-button type="button" (click)="clearFilters()">Limpar</button>
+        </div>
+      </form>
+
+      @if (loadingGrid()) {
+        <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+      }
+
+      <div class="table-container">
+        <table mat-table [dataSource]="items()">
+          <ng-container matColumnDef="data">
+            <th mat-header-cell *matHeaderCellDef>Data</th>
+            <td mat-cell *matCellDef="let a">{{ a.data | date: 'dd/MM/yyyy' }}</td>
+          </ng-container>
+          <ng-container matColumnDef="responsavelNome">
+            <th mat-header-cell *matHeaderCellDef>Responsável</th>
+            <td mat-cell *matCellDef="let a">{{ a.responsavelNome }}</td>
+          </ng-container>
+          <ng-container matColumnDef="valor">
+            <th mat-header-cell *matHeaderCellDef class="num">Valor</th>
+            <td mat-cell *matCellDef="let a" class="num">{{ a.valor | currency }}</td>
+          </ng-container>
+          <ng-container matColumnDef="qtdDividas">
+            <th mat-header-cell *matHeaderCellDef class="num">Dívidas</th>
+            <td mat-cell *matCellDef="let a" class="num">{{ a.qtdDividas }}</td>
+          </ng-container>
+          <ng-container matColumnDef="qtdParcelas">
+            <th mat-header-cell *matHeaderCellDef class="num">Parcelas</th>
+            <td mat-cell *matCellDef="let a" class="num">{{ a.qtdParcelas }}</td>
+          </ng-container>
+          <ng-container matColumnDef="qtdPagas">
+            <th mat-header-cell *matHeaderCellDef class="num">Pagas</th>
+            <td mat-cell *matCellDef="let a" class="num">{{ a.qtdPagas }}</td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="gridColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: gridColumns"
+            class="clickable"
+            [class.selected]="row.id === selectedId()"
+            (click)="onRowClick(row)"
+            (keydown.enter)="onRowClick(row)"
+            tabindex="0"
+          ></tr>
+        </table>
+
+        @if (!loadingGrid() && items().length === 0) {
+          <p class="empty">Nenhum acordo encontrado.</p>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

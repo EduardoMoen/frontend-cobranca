@@ -6,6 +6,10 @@ import { PagedResult } from '../models/common.model';
 import { AuthService } from './auth.service';
 import { ApiParams, CrudService, refField, refId, toDecimal, toNumber } from './crud.service';
 import {
+  AcordoDetalhe,
+  AcordoDivida,
+  AcordoResumo,
+  AcordoSave,
   Alinea,
   Andamento,
   Banco,
@@ -426,6 +430,38 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
     return `${this.resourceUrl}/${id}/${tipo}/`;
   }
 
+  /**
+   * Localiza a dívida pela entidade + nº da cobrança (único por entidade no BackEndPy).
+   * Retorna null se não existir no escritório do usuário.
+   */
+  buscarPorNumero(entidadeId: string, numeroCobranca: string): Observable<AcordoDivida | null> {
+    return this.http
+      .get<{ results: any[] }>(`${this.resourceUrl}/`, {
+        params: { entidade: entidadeId, numeroCobranca: numeroCobranca.trim() },
+      })
+      .pipe(
+        map((res) => {
+          const raw = res.results[0];
+          if (!raw) return null;
+          return {
+            id: raw.id,
+            entidadeId: refId<string>(raw.entidade) ?? '',
+            entidadeNome: refField(raw.entidade, 'nome') ?? '',
+            responsavelId: refId<string>(raw.responsavel) ?? '',
+            responsavelNome: refField(raw.responsavel, 'nome') ?? '',
+            numeroCobranca: raw.numeroCobranca,
+            parcela: raw.parcela ?? null,
+            dataVencimento: raw.dataVencimento,
+            valorCobranca: toNumber(raw.valorCobranca) ?? 0,
+            nomeAluno: raw.nomeAluno ?? null,
+            emAcordo: raw.acordo !== null && raw.acordo !== undefined,
+            acordoId: refId<string>(raw.acordo),
+            acordoData: refField(raw.acordo, 'data'),
+          };
+        })
+      );
+  }
+
   private toListItem(raw: any): DividaListItem {
     return {
       id: raw.id,
@@ -483,4 +519,146 @@ export class PosicaoChequeService extends EscritorioScopedService<PosicaoCheque>
 export class PosicaoContratoService extends EscritorioScopedService<PosicaoContrato> {
   protected readonly resourceUrl = `${api}/posicaocontratos`;
   constructor(http: HttpClient) { super(http); }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Acordo (cabeçalho + parcelas + dívidas vinculadas)
+// ═══════════════════════════════════════════════════════════
+
+@Injectable({ providedIn: 'root' })
+export class AcordoService extends CrudService<AcordoResumo, AcordoSave, AcordoSave> {
+  protected readonly resourceUrl = `${api}/acordos`;
+  constructor(http: HttpClient) { super(http); }
+
+  protected override fromApi(raw: any): AcordoResumo {
+    const parcelas: any[] = raw.parcelas ?? [];
+    return {
+      id: raw.id,
+      data: raw.data,
+      valor: toNumber(raw.valor) ?? 0,
+      responsavelId: refId<string>(raw.responsavel) ?? '',
+      responsavelNome: raw.responsavel_nome ?? '',
+      responsavelCpf: raw.responsavel_cpf ?? '',
+      qtdDividas: (raw.dividas ?? []).length,
+      qtdParcelas: parcelas.length,
+      qtdPagas: parcelas.filter((p) => !!p.data_pagamento).length,
+    };
+  }
+
+  /** Filtros do BackEndPy: entidade e responsável. */
+  protected override toParams(filter: Record<string, unknown>): ApiParams {
+    const params: ApiParams = {};
+    if (filter['entidadeId']) params['entidade'] = String(filter['entidadeId']);
+    if (filter['responsavelId']) params['responsavel'] = String(filter['responsavelId']);
+    return params;
+  }
+
+  detalhe(id: string): Observable<AcordoDetalhe> {
+    return this.http.get<any>(`${this.resourceUrl}/${id}/detalhe/`).pipe(
+      map((raw) => ({
+        id: raw.id,
+        data: raw.data,
+        valor: toNumber(raw.valor) ?? 0,
+        entidadeId: raw.entidade,
+        responsavelId: raw.responsavel,
+        responsavelNome: raw.responsavel_nome,
+        responsavelCpf: raw.responsavel_cpf,
+        temBaixas: !!raw.tem_baixas,
+        parcelas: (raw.parcelas ?? []).map((p: any) => ({
+          id: p.id,
+          vencimento: p.vencimento,
+          valor: toNumber(p.valor) ?? 0,
+          dataPagamento: p.data_pagamento ?? null,
+          baixada: !!p.baixada,
+        })),
+        dividas: (raw.dividas ?? []).map((d: any) => ({
+          id: d.id,
+          entidadeId: d.entidade,
+          entidadeNome: d.entidade_nome,
+          responsavelId: d.responsavel,
+          responsavelNome: d.responsavel_nome,
+          numeroCobranca: d.numeroCobranca,
+          parcela: d.parcela ?? null,
+          dataVencimento: d.dataVencimento,
+          valorCobranca: toNumber(d.valorCobranca) ?? 0,
+          nomeAluno: d.nomeAluno ?? null,
+        })),
+      }))
+    );
+  }
+
+  /**
+   * Grava tudo de uma vez (uma transação no servidor):
+   * acordo, parcelas e marcação das dívidas. Retorna o id do acordo.
+   */
+  salvar(id: string | null, dto: AcordoSave): Observable<string> {
+    const body = {
+      responsavelId: dto.responsavelId,
+      data: dto.data,
+      valorTotal: toDecimal(dto.valor, 2),
+      parcelas: dto.parcelas.map((p) => ({
+        dataVencimento: p.vencimento,
+        valor: toDecimal(p.valor, 2),
+        dataPagamento: p.dataPagamento || null,
+      })),
+      dividaIds: dto.dividaIds,
+    };
+    const request = id
+      ? this.http.put<{ id: string }>(`${api}/atualizar-acordo/${id}/`, body)
+      : this.http.post<{ id: string }>(`${api}/criar-acordo/`, body);
+    return request.pipe(map((res) => res.id));
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Importação (tabelas de staging do BackEndPy)
+// ═══════════════════════════════════════════════════════════
+
+export interface LimparImportacaoResult {
+  boletos_apagados: number;
+  telefones_apagados: number;
+  responsaveis_apagados: number;
+}
+
+export interface ImportarResult {
+  total_recebidos: number;
+  total_importados: number;
+}
+
+export interface ValidarResult {
+  criados: number;
+  atualizados: number;
+  erros: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ImportacaoService {
+  private readonly http = inject(HttpClient);
+
+  /** Apaga boletos, telefones e responsáveis importados (staging). */
+  limpar(): Observable<LimparImportacaoResult> {
+    return this.http.post<LimparImportacaoResult>(`${api}/limpar-importacao/`, {});
+  }
+
+  /**
+   * Busca responsáveis e boletos na API externa e grava no staging.
+   * statusCobranca (opcional) é repassado à API externa como ?StatusCobranca=.
+   */
+  importar(): Observable<ImportarResult> {
+    return this.http.post<ImportarResult>(`${api}/importar-responsaveis-com-boletos/`, {}, { });
+  }
+
+  importarStatus2(): Observable<ImportarResult> {
+    return this.http.post<ImportarResult>(`${api}/importar-responsaveis-com-boletos-2/`, {}, { });
+  }
+
+  /** Cria/atualiza Responsáveis a partir do staging. */
+  validarResponsaveis(): Observable<ValidarResult> {
+    return this.http.post<ValidarResult>(`${api}/validar-responsaveis/`, {});
+  }
+
+  /** Cria/atualiza Dívidas a partir dos boletos do staging. */
+  validarBoletos(): Observable<ValidarResult> {
+    return this.http.post<ValidarResult>(`${api}/validar-boletos/`, {});
+  }
 }

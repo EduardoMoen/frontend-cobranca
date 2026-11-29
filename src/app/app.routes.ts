@@ -29,6 +29,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/divida/divida.component').then((m) => m.DividaComponent),
       },
+      {
+        path: 'acordos',
+        canActivate: [escritorioGuard],
+        loadComponent: () =>
+          import('./features/acordo/acordo.component').then((m) => m.AcordoComponent),
+      },
       // ─── Multitenancy (todos os usuários) ───────────────
       {
         path: 'entidades',
@@ -102,6 +108,12 @@ export const routes: Routes = [
         canActivate: [superuserGuard],
         loadComponent: () =>
           import('./features/indice/indice.component').then((m) => m.IndiceComponent),
+      },
+      {
+        path: 'importacao',
+        canActivate: [superuserGuard],
+        loadComponent: () =>
+          import('./features/importacao/importacao.component').then((m) => m.ImportacaoComponent),
       },
     ],
   },

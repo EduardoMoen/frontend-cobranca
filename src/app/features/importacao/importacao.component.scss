@@ -1,0 +1,38 @@
+.header {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.acoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.icone {
+  font-size: 36px;
+  width: 40px;
+  height: 40px;
+  color: var(--mat-sys-primary, #3f51b5);
+
+  &.warn {
+    color: var(--mat-sys-error, #f44336);
+  }
+}
+
+mat-card-actions {
+  padding: 8px 16px 16px;
+}
+
+.resultado {
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+  padding-top: 12px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+}

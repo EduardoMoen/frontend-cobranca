@@ -27,9 +27,7 @@
           <mat-option [value]="ent.id">{{ ent.nome }}</mat-option>
         }
       </mat-select>
-      @if (form.controls.entidadeId.hasError('required') && form.controls.entidadeId.touched) {
-        <mat-error>Selecione a entidade</mat-error>
-      }
+      
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full-width">

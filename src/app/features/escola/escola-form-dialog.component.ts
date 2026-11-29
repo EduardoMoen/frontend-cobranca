@@ -67,6 +67,8 @@ export class EscolaFormDialogComponent implements OnInit {
         email: this.data.email ?? '',
         obs: this.data.obs ?? '',
       });
+      // Na edição a entidade não pode ser trocada (getRawValue ainda envia o valor original)
+      this.form.controls.entidadeId.disable();
     }
   }
 

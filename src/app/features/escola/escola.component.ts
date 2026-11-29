@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -6,10 +7,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { DEFAULT_PAGE_SIZE } from '../../core/models/common.model';
-import { Escola } from '../../core/models/entities.model';
-import { EscolaService } from '../../core/services/domain.services';
+import { Entidade, Escola } from '../../core/models/entities.model';
+import { EntidadeService, EscolaService } from '../../core/services/domain.services';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   ConfirmDialogComponent,
@@ -20,9 +22,11 @@ import { EscolaFormDialogComponent } from './escola-form-dialog.component';
 @Component({
   selector: 'app-escola',
   imports: [
+    FormsModule,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     MatButtonModule,
     MatIconModule,
     MatTableModule,
@@ -33,26 +37,32 @@ import { EscolaFormDialogComponent } from './escola-form-dialog.component';
 })
 export class EscolaComponent implements OnInit {
   private readonly service = inject(EscolaService);
+  private readonly entidadeService = inject(EntidadeService);
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
 
   readonly displayedColumns = ['codigo', 'nome', 'entidadeNome', 'cidade', 'acoes'];
   readonly items = signal<Escola[]>([]);
+  readonly entidades = signal<Entidade[]>([]);
   readonly totalCount = signal(0);
   readonly pageSize = signal(DEFAULT_PAGE_SIZE);
   readonly pageIndex = signal(0);
-  readonly filterNome = signal('');
-  readonly filterCodigo = signal('');
+
+  filterEntidadeId = '';
+  filterNome = '';
+  filterCodigo = '';
 
   ngOnInit(): void {
+    this.entidadeService.getCombo().subscribe((list) => this.entidades.set(list));
     this.load();
   }
 
   load(): void {
     this.service
       .getAll({
-        nome: this.filterNome(),
-        codigo: this.filterCodigo(),
+        entidadeId: this.filterEntidadeId,
+        nome: this.filterNome,
+        codigo: this.filterCodigo,
         page: this.pageIndex() + 1,
         pageSize: this.pageSize(),
       })
@@ -62,9 +72,7 @@ export class EscolaComponent implements OnInit {
       });
   }
 
-  search(nome: string, codigo: string): void {
-    this.filterNome.set(nome);
-    this.filterCodigo.set(codigo);
+  search(): void {
     this.pageIndex.set(0);
     this.load();
   }

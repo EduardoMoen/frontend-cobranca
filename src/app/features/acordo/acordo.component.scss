@@ -1,0 +1,175 @@
+/* Mesma densidade compacta da tela de Dívidas */
+:host {
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mat-form-field-container-text-line-height: 20px;
+  display: block;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+h1 {
+  font-weight: 500;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.badge-warn {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.badge-lock {
+  background: #eceff1;
+  color: #455a64;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.lock-banner,
+.diff-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.lock-banner {
+  background: #eceff1;
+  color: #37474f;
+}
+
+.diff-warning {
+  background: #fff3e0;
+  color: #8a3a00;
+  font-size: 13px;
+}
+
+.section-card {
+  margin-bottom: 12px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  margin: 0 0 12px;
+}
+
+.section-total {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.two-cols {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .two-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.row {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.col {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.col-2 {
+  flex: 2 1 280px;
+}
+
+.inline-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+}
+
+.readonly ::ng-deep .mat-mdc-text-field-wrapper {
+  background-color: var(--app-readonly-bg);
+}
+
+.lock-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: rgba(0, 0, 0, 0.5);
+}
+
+/* Campos dentro das linhas da tabela de parcelas */
+.parcelas-table {
+  --mat-table-row-item-container-height: 48px;
+}
+
+.cell-field {
+  width: 100%;
+  min-width: 120px;
+}
+
+.acoes-col {
+  width: 48px;
+  text-align: right;
+}
+
+.num {
+  text-align: right;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.selected,
+.selected:hover {
+  background-color: rgba(25, 118, 210, 0.14);
+}
+
+.empty {
+  text-align: center;
+  color: rgba(0, 0, 0, 0.5);
+  padding: 16px;
+}

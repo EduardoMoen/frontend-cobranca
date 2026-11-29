@@ -9,15 +9,24 @@
   <mat-card>
     <mat-card-content>
       <div class="search-row">
+        <mat-form-field appearance="outline" class="entidade-field">
+          <mat-label>Entidade</mat-label>
+          <mat-select [(ngModel)]="filterEntidadeId">
+            <mat-option [value]="''">Todas</mat-option>
+            @for (ent of entidades(); track ent.id) {
+              <mat-option [value]="ent.id">{{ ent.nome }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Nome</mat-label>
-          <input matInput #nomeInput />
+          <input matInput [(ngModel)]="filterNome" (keyup.enter)="search()" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Código</mat-label>
-          <input matInput #codigoInput />
+          <input matInput [(ngModel)]="filterCodigo" (keyup.enter)="search()" />
         </mat-form-field>
-        <button mat-flat-button color="primary" (click)="search(nomeInput.value, codigoInput.value)">
+        <button mat-flat-button color="primary" (click)="search()">
           <mat-icon>search</mat-icon> Pesquisar
         </button>
       </div>

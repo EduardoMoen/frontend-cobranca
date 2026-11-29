@@ -18,6 +18,12 @@ h1 {
   margin-bottom: 8px;
 }
 
+/* Combo de entidade mais largo: nomes de entidade costumam ser longos */
+.entidade-field {
+  flex: 0 1 380px;
+  min-width: 260px;
+}
+
 .acoes-col {
   width: 120px;
   text-align: right;

@@ -18,6 +18,12 @@ h1 {
   margin-bottom: 8px;
 }
 
+/* Mesma largura do combo de entidade da tela de Responsáveis */
+.entidade-field {
+  flex: 0 1 380px;
+  min-width: 260px;
+}
+
 .acoes-col {
   width: 120px;
   text-align: right;

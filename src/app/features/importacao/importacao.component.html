@@ -1,0 +1,112 @@
+<div class="page-container">
+  <div class="header">
+    <h1>Importação</h1>
+  </div>
+
+  <div class="acoes">
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="icone warn">delete_sweep</mat-icon>
+        <mat-card-title>Limpar Importação</mat-card-title>
+        <mat-card-subtitle>Apaga os boletos, telefones e responsáveis importados.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <button mat-flat-button color="warn" [disabled]="!!executando()" (click)="limpar()">
+          <mat-icon>delete_sweep</mat-icon> Limpar Importação
+        </button>
+      </mat-card-actions>
+      @if (executando() === 'limpar') { <mat-progress-bar mode="indeterminate" /> }
+      @if (resultados()['limpar']; as linhas) {
+        <mat-card-content class="resultado">
+          @for (l of linhas; track l.label) {
+            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
+          }
+        </mat-card-content>
+      }
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="icone">cloud_download</mat-icon>
+        <mat-card-title>Importar</mat-card-title>
+        <mat-card-subtitle>Busca responsáveis e boletos na API externa.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="importar()">
+          <mat-icon>cloud_download</mat-icon> Importar
+        </button>
+      </mat-card-actions>
+      @if (executando() === 'importar') { <mat-progress-bar mode="indeterminate" /> }
+      @if (resultados()['importar']; as linhas) {
+        <mat-card-content class="resultado">
+          @for (l of linhas; track l.label) {
+            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
+          }
+        </mat-card-content>
+      }
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="icone">filter_alt</mat-icon>
+        <mat-card-title>Importar Status 2</mat-card-title>
+        <mat-card-subtitle>Busca responsáveis e boletos com StatusCobranca=2.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="importarStatus2()">
+          <mat-icon>filter_alt</mat-icon> Importar Status 2
+        </button>
+      </mat-card-actions>
+      @if (executando() === 'importarStatus2') { <mat-progress-bar mode="indeterminate" /> }
+      @if (resultados()['importarStatus2']; as linhas) {
+        <mat-card-content class="resultado">
+          @for (l of linhas; track l.label) {
+            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
+          }
+        </mat-card-content>
+      }
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="icone">how_to_reg</mat-icon>
+        <mat-card-title>Validar Responsável</mat-card-title>
+        <mat-card-subtitle>Cria ou atualiza os Responsáveis a partir da importação.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="validarResponsavel()">
+          <mat-icon>how_to_reg</mat-icon> Validar Responsável
+        </button>
+      </mat-card-actions>
+      @if (executando() === 'validarResponsavel') { <mat-progress-bar mode="indeterminate" /> }
+      @if (resultados()['validarResponsavel']; as linhas) {
+        <mat-card-content class="resultado">
+          @for (l of linhas; track l.label) {
+            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
+          }
+        </mat-card-content>
+      }
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="icone">fact_check</mat-icon>
+        <mat-card-title>Validar Dívida</mat-card-title>
+        <mat-card-subtitle>Cria ou atualiza as Dívidas a partir dos boletos importados.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="validarDivida()">
+          <mat-icon>fact_check</mat-icon> Validar Dívida
+        </button>
+      </mat-card-actions>
+      @if (executando() === 'validarDivida') { <mat-progress-bar mode="indeterminate" /> }
+      @if (resultados()['validarDivida']; as linhas) {
+        <mat-card-content class="resultado">
+          @for (l of linhas; track l.label) {
+            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
+          }
+        </mat-card-content>
+      }
+    </mat-card>
+  </div>
+</div>

@@ -49,6 +49,7 @@ export class MainLayoutComponent {
   readonly menuItems: MenuItem[] = [
     { label: 'Dashboard', icon: 'dashboard', route: '/dashboard', superuserOnly: false },
     { label: 'Dívidas', icon: 'request_quote', route: '/dividas', superuserOnly: false, requiresEscritorio: true },
+    { label: 'Acordos', icon: 'handshake', route: '/acordos', superuserOnly: false, requiresEscritorio: true },
     { label: 'Entidades', icon: 'business', route: '/entidades', superuserOnly: false },
     { label: 'Escolas', icon: 'school', route: '/escolas', superuserOnly: false },
     { label: 'Responsáveis', icon: 'people', route: '/responsaveis', superuserOnly: false },
@@ -69,6 +70,7 @@ export class MainLayoutComponent {
     { label: 'Bancos', icon: 'account_balance', route: '/bancos', superuserOnly: true },
     { label: 'Tipos Cobrança', icon: 'category', route: '/tipos-cobranca', superuserOnly: true },
     { label: 'Índices', icon: 'trending_up', route: '/indices', superuserOnly: true },
+    { label: 'Importação', icon: 'cloud_download', route: '/importacao', superuserOnly: true },
   ];
 
   toggleSidenav(): void {
