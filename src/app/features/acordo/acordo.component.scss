@@ -162,6 +162,29 @@ h1 {
   background-color: rgba(25, 118, 210, 0.14);
 }
 
+/* Lista de escolha das dívidas do responsável */
+.escolha {
+  max-height: 320px;
+  overflow: auto;
+  margin-bottom: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 4px;
+}
+
+.check-col {
+  width: 48px;
+}
+
+.bloqueada {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.subsection-title {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 8px 0;
+}
+
 .empty {
   text-align: center;
   color: rgba(0, 0, 0, 0.5);

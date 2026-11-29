@@ -93,38 +93,88 @@
           <span class="section-total">{{ dividas().length }} · {{ totalDividas() | currency }}</span>
         </h2>
 
-        <form [formGroup]="buscaForm" (ngSubmit)="adicionarDivida()" class="row">
-          <mat-form-field class="col">
-            <mat-label>Entidade</mat-label>
-            <mat-select formControlName="entidadeId">
-              @for (e of entidades(); track e.id) {
-                <mat-option [value]="e.id">{{ e.nome }}</mat-option>
-              }
-            </mat-select>
-            @if (buscaForm.controls.entidadeId.hasError('required') && buscaForm.controls.entidadeId.touched) {
-              <mat-error>Selecione a entidade</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field class="col">
-            <mat-label>Nº da cobrança</mat-label>
-            <input matInput formControlName="numeroCobranca" maxlength="20" />
-            @if (buscaForm.controls.numeroCobranca.hasError('required') && buscaForm.controls.numeroCobranca.touched) {
-              <mat-error>Informe o número</mat-error>
-            }
-          </mat-form-field>
-
-          <div class="inline-actions">
-            <button mat-flat-button color="primary" type="submit" [disabled]="buscando() || readOnly()">
-              <mat-icon>playlist_add</mat-icon> Adicionar
-            </button>
-          </div>
+        <!-- Busca: responsável da entidade do acordo (1º card) → lista das dívidas dele -->
+        <form [formGroup]="buscaForm" class="row">
+          <app-responsavel-autocomplete
+            class="col col-2"
+            formControlName="responsavelId"
+            label="Responsável das dívidas"
+            [entidadeId]="entidadeAtual()"
+            disabledHint="Informe a entidade do acordo primeiro"
+          />
+          @if (dividasResponsavel().length > 0 && !readOnly()) {
+            <div class="inline-actions">
+              <button mat-stroked-button type="button" (click)="marcarTodas()">
+                <mat-icon>done_all</mat-icon> Marcar todas
+              </button>
+            </div>
+          }
         </form>
 
         @if (buscando()) {
           <mat-progress-bar mode="indeterminate"></mat-progress-bar>
         }
 
+        @if (buscaForm.controls.responsavelId.value && !buscando()) {
+          <div class="table-container escolha">
+            <table mat-table [dataSource]="dividasResponsavel()">
+              <ng-container matColumnDef="selecionar">
+                <th mat-header-cell *matHeaderCellDef class="check-col"></th>
+                <td mat-cell *matCellDef="let d" class="check-col">
+                  <mat-checkbox
+                    [checked]="idsNoAcordo().has(d.id)"
+                    [disabled]="readOnly() || emOutroAcordo(d)"
+                    (change)="toggleDivida(d, $event.checked)"
+                    [attr.aria-label]="'Incluir dívida ' + d.numeroCobranca"
+                  />
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="numeroCobranca">
+                <th mat-header-cell *matHeaderCellDef>Nº cobrança</th>
+                <td mat-cell *matCellDef="let d">{{ d.numeroCobranca }}</td>
+              </ng-container>
+              <ng-container matColumnDef="parcela">
+                <th mat-header-cell *matHeaderCellDef>Parcela</th>
+                <td mat-cell *matCellDef="let d">{{ d.parcela }}</td>
+              </ng-container>
+              <ng-container matColumnDef="dataVencimento">
+                <th mat-header-cell *matHeaderCellDef>Vencimento</th>
+                <td mat-cell *matCellDef="let d">{{ d.dataVencimento | date: 'dd/MM/yyyy' }}</td>
+              </ng-container>
+              <ng-container matColumnDef="valorCobranca">
+                <th mat-header-cell *matHeaderCellDef class="num">Valor</th>
+                <td mat-cell *matCellDef="let d" class="num">{{ d.valorCobranca | currency }}</td>
+              </ng-container>
+              <ng-container matColumnDef="nomeAluno">
+                <th mat-header-cell *matHeaderCellDef>Aluno</th>
+                <td mat-cell *matCellDef="let d">{{ d.nomeAluno }}</td>
+              </ng-container>
+              <ng-container matColumnDef="situacao">
+                <th mat-header-cell *matHeaderCellDef>Situação</th>
+                <td mat-cell *matCellDef="let d">
+                  @if (emOutroAcordo(d)) {
+                    <span class="badge badge-lock">Em outro acordo</span>
+                  } @else if (idsNoAcordo().has(d.id)) {
+                    <span class="badge">No acordo</span>
+                  }
+                </td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="dividaEscolhaColumns"></tr>
+              <tr
+                mat-row
+                *matRowDef="let row; columns: dividaEscolhaColumns"
+                [class.selected]="idsNoAcordo().has(row.id)"
+                [class.bloqueada]="emOutroAcordo(row)"
+              ></tr>
+            </table>
+            @if (dividasResponsavel().length === 0) {
+              <p class="empty">Este responsável não tem dívidas nesta entidade.</p>
+            }
+          </div>
+        }
+
+        <h3 class="subsection-title">Dívidas no acordo</h3>
         <div class="table-container">
           <table mat-table [dataSource]="dividas()">
             <ng-container matColumnDef="numeroCobranca">
@@ -169,7 +219,7 @@
             <tr mat-row *matRowDef="let row; columns: dividaColumns"></tr>
           </table>
           @if (dividas().length === 0) {
-            <p class="empty">Nenhuma dívida. Informe a entidade e o nº da cobrança e clique em Adicionar.</p>
+            <p class="empty">Nenhuma dívida. Escolha o responsável acima e marque as dívidas na lista.</p>
           }
         </div>
       </mat-card-content>

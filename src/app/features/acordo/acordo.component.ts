@@ -1,9 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import {
   MAT_FORM_FIELD_DEFAULT_OPTIONS,
@@ -17,7 +18,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Observable, map, of, startWith } from 'rxjs';
+import { Observable, catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { DEFAULT_PAGE_SIZE } from '../../core/models/common.model';
 import {
   AcordoDetalhe,
@@ -62,6 +63,7 @@ const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 1
     DatePipe,
     CurrencyPipe,
     MatCardModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -115,11 +117,16 @@ export class AcordoComponent implements OnInit {
   readonly dividaColumns = [
     'numeroCobranca', 'parcela', 'entidadeNome', 'responsavelNome', 'dataVencimento', 'valorCobranca', 'nomeAluno', 'acoes',
   ];
+  /** Responsável cujas dívidas são listadas para escolha (da entidade do acordo). */
   readonly buscaForm = new FormGroup({
-    entidadeId: new FormControl<string | null>(null, Validators.required),
-    numeroCobranca: new FormControl<string | null>(null, Validators.required),
+    responsavelId: new FormControl<string | null>({ value: null, disabled: true }),
   });
   readonly buscando = signal(false);
+  /** Dívidas do responsável escolhido na busca. */
+  readonly dividasResponsavel = signal<AcordoDivida[]>([]);
+  readonly dividaEscolhaColumns = ['selecionar', 'numeroCobranca', 'parcela', 'dataVencimento', 'valorCobranca', 'nomeAluno', 'situacao'];
+  /** Ids das dívidas que já estão no acordo (marca as caixas da lista). */
+  readonly idsNoAcordo = computed(() => new Set(this.dividas().map((d) => d.id)));
   readonly totalDividas = computed(() => round2(this.dividas().reduce((s, d) => s + d.valorCobranca, 0)));
 
   // ─── Parcelas (acordo_parcela, memória até Gravar) ──────
@@ -159,6 +166,30 @@ export class AcordoComponent implements OnInit {
   readonly pageIndex = signal(0);
   readonly loadingGrid = signal(false);
   readonly selectedId = signal<string | null>(null);
+
+  constructor() {
+    // Responsável escolhido na busca: lista as dívidas dele na entidade do acordo
+    this.buscaForm.controls.responsavelId.valueChanges
+      .pipe(
+        distinctUntilChanged(),
+        switchMap((responsavelId) => {
+          const entidadeId = this.form.controls.entidadeId.value;
+          if (!responsavelId || !entidadeId) {
+            this.buscando.set(false);
+            return of([] as AcordoDivida[]);
+          }
+          this.buscando.set(true);
+          return this.dividaService
+            .listarParaAcordo(entidadeId, responsavelId)
+            .pipe(catchError(() => of([] as AcordoDivida[])));
+        }),
+        takeUntilDestroyed()
+      )
+      .subscribe((list) => {
+        this.buscando.set(false);
+        this.dividasResponsavel.set(list);
+      });
+  }
 
   ngOnInit(): void {
     this.entidadeService.getCombo().subscribe((list) => this.entidades.set(list));
@@ -223,7 +254,7 @@ export class AcordoComponent implements OnInit {
       this.dividas.set(a.dividas);
       this.dividasAlteradas.set(false);
       this.setParcelas(a.parcelas.map((p) => ({ ...p })));
-      this.buscaForm.reset({ entidadeId: a.entidadeId, numeroCobranca: null });
+      this.buscaForm.reset({ responsavelId: null });
       this.updateLocks();
     });
   }
@@ -253,9 +284,7 @@ export class AcordoComponent implements OnInit {
   /** Entidade escolhida: trava a entidade, libera o responsável e sugere a entidade na busca de dívidas. */
   onEntidadeSelected(): void {
     this.form.controls.responsavelId.setValue(null);
-    if (!this.buscaForm.controls.entidadeId.value) {
-      this.buscaForm.controls.entidadeId.setValue(this.form.controls.entidadeId.value);
-    }
+    this.buscaForm.reset({ responsavelId: null });
     this.updateLocks();
   }
 
@@ -277,7 +306,8 @@ export class AcordoComponent implements OnInit {
       if (editavel) ctrl.enable({ emitEvent: false });
       else ctrl.disable({ emitEvent: false });
     }
-    if (editavel) this.buscaForm.enable({ emitEvent: false });
+    // Busca de dívidas: só com a entidade do acordo definida
+    if (editavel && entidadeId) this.buscaForm.enable({ emitEvent: false });
     else this.buscaForm.disable({ emitEvent: false });
     this.applyParcelaLocks();
   }
@@ -288,43 +318,40 @@ export class AcordoComponent implements OnInit {
 
   // ─── Dívidas ────────────────────────────────────────────
 
-  adicionarDivida(): void {
-    if (this.buscaForm.invalid) {
-      this.buscaForm.markAllAsTouched();
+  /** Dívida vinculada a OUTRO acordo (não pode ser escolhida). */
+  emOutroAcordo(divida: AcordoDivida): boolean {
+    const atual = this.current();
+    return divida.emAcordo === true && (!atual || divida.acordoId !== atual.id);
+  }
+
+  /** Marcar na lista inclui a dívida no acordo; desmarcar retira. */
+  toggleDivida(divida: AcordoDivida, marcada: boolean): void {
+    if (this.readOnly()) return;
+    if (!marcada) {
+      this.removerDivida(divida);
       return;
     }
-    const { entidadeId, numeroCobranca } = this.buscaForm.getRawValue();
-    const numero = (numeroCobranca ?? '').trim();
-
-    if (this.dividas().some((d) => d.entidadeId === entidadeId && d.numeroCobranca === numero)) {
-      this.notification.info(`A dívida ${numero} já está na lista.`);
+    if (this.idsNoAcordo().has(divida.id)) return;
+    if (this.emOutroAcordo(divida)) {
+      const quando = divida.acordoData ? ` de ${divida.acordoData.split('-').reverse().join('/')}` : '';
+      this.notification.error(`A dívida ${divida.numeroCobranca} já está vinculada a outro acordo${quando}.`);
       return;
     }
+    const responsavelId = this.form.controls.responsavelId.value;
+    if (responsavelId && divida.responsavelId !== responsavelId) {
+      this.notification.info(
+        `Atenção: a dívida ${divida.numeroCobranca} é de outro responsável (${divida.responsavelNome}).`
+      );
+    }
+    this.dividas.update((list) => [...list, divida]);
+    this.dividasAlteradas.set(true);
+  }
 
-    this.buscando.set(true);
-    this.dividaService.buscarPorNumero(entidadeId!, numero).subscribe({
-      next: (divida) => {
-        this.buscando.set(false);
-        if (!divida) {
-          this.notification.error(`Dívida ${numero} não encontrada nesta entidade.`);
-          return;
-        }
-        const atual = this.current();
-        if (divida.emAcordo && (!atual || divida.acordoId !== atual.id)) {
-          const quando = divida.acordoData ? ` de ${divida.acordoData.split('-').reverse().join('/')}` : '';
-          this.notification.error(`A dívida ${numero} já está vinculada a outro acordo${quando}.`);
-          return;
-        }
-        const responsavelId = this.form.controls.responsavelId.value;
-        if (responsavelId && divida.responsavelId !== responsavelId) {
-          this.notification.info(`Atenção: a dívida ${numero} é de outro responsável (${divida.responsavelNome}).`);
-        }
-        this.dividas.update((list) => [...list, divida]);
-        this.dividasAlteradas.set(true);
-        this.buscaForm.controls.numeroCobranca.reset();
-      },
-      error: () => this.buscando.set(false),
-    });
+  /** Inclui no acordo todas as dívidas livres da lista. */
+  marcarTodas(): void {
+    for (const d of this.dividasResponsavel()) {
+      if (!this.idsNoAcordo().has(d.id) && !this.emOutroAcordo(d)) this.toggleDivida(d, true);
+    }
   }
 
   removerDivida(divida: AcordoDivida): void {

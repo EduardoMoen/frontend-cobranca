@@ -440,27 +440,36 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
       .get<{ results: any[] }>(`${this.resourceUrl}/`, {
         params: { entidade: entidadeId, numeroCobranca: numeroCobranca.trim() },
       })
-      .pipe(
-        map((res) => {
-          const raw = res.results[0];
-          if (!raw) return null;
-          return {
-            id: raw.id,
-            entidadeId: refId<string>(raw.entidade) ?? '',
-            entidadeNome: refField(raw.entidade, 'nome') ?? '',
-            responsavelId: refId<string>(raw.responsavel) ?? '',
-            responsavelNome: refField(raw.responsavel, 'nome') ?? '',
-            numeroCobranca: raw.numeroCobranca,
-            parcela: raw.parcela ?? null,
-            dataVencimento: raw.dataVencimento,
-            valorCobranca: toNumber(raw.valorCobranca) ?? 0,
-            nomeAluno: raw.nomeAluno ?? null,
-            emAcordo: raw.acordo !== null && raw.acordo !== undefined,
-            acordoId: refId<string>(raw.acordo),
-            acordoData: refField(raw.acordo, 'data'),
-          };
-        })
-      );
+      .pipe(map((res) => (res.results[0] ? this.toAcordoDivida(res.results[0]) : null)));
+  }
+
+  /** Todas as dívidas do responsável na entidade (todas as páginas), por vencimento. */
+  listarParaAcordo(entidadeId: string, responsavelId: string): Observable<AcordoDivida[]> {
+    return this.listAllRaw({ entidadeId, responsavelId }).pipe(
+      map((rows) =>
+        rows
+          .map((raw) => this.toAcordoDivida(raw))
+          .sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento) || a.numeroCobranca.localeCompare(b.numeroCobranca))
+      )
+    );
+  }
+
+  private toAcordoDivida(raw: any): AcordoDivida {
+    return {
+      id: raw.id,
+      entidadeId: refId<string>(raw.entidade) ?? '',
+      entidadeNome: refField(raw.entidade, 'nome') ?? '',
+      responsavelId: refId<string>(raw.responsavel) ?? '',
+      responsavelNome: refField(raw.responsavel, 'nome') ?? '',
+      numeroCobranca: raw.numeroCobranca,
+      parcela: raw.parcela ?? null,
+      dataVencimento: raw.dataVencimento,
+      valorCobranca: toNumber(raw.valorCobranca) ?? 0,
+      nomeAluno: raw.nomeAluno ?? null,
+      emAcordo: raw.acordo !== null && raw.acordo !== undefined,
+      acordoId: refId<string>(raw.acordo),
+      acordoData: refField(raw.acordo, 'data'),
+    };
   }
 
   private toListItem(raw: any): DividaListItem {
