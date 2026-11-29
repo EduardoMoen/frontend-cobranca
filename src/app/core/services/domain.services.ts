@@ -256,6 +256,7 @@ export class ResponsavelService extends CrudService<Responsavel, CreateResponsav
       estadoCivil: raw.estado_civil ?? null,
       telefones: raw.telefones ?? null,
       email: raw.email ?? null,
+      obs: raw.obs ?? null,
       entidadeId: refId<string>(raw.entidade) ?? '',
       entidadeNome: refField(raw.entidade, 'nome'),
     };

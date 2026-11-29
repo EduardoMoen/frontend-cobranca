@@ -636,11 +636,21 @@
           </div>
         </mat-tab>
 
-        <!-- ─────────────── Aba: Observações ─────────────── -->
-        <mat-tab label="Observações">
+        <!-- ─────────────── Aba: Observações do Responsável (responsavel.obs) ─────────────── -->
+        <mat-tab label="Observações do Responsável">
           <div class="tab-body">
             <mat-form-field appearance="outline" class="full-width">
-              <mat-label>Observações</mat-label>
+              <mat-label>Observações do Responsável</mat-label>
+              <textarea matInput formControlName="obsResponsavel" rows="10"></textarea>
+            </mat-form-field>
+          </div>
+        </mat-tab>
+
+        <!-- ─────────────── Aba: Observações da Dívida (divida.obsJw) ─────────────── -->
+        <mat-tab label="Observações da Dívida">
+          <div class="tab-body">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Observações da Dívida</mat-label>
               <textarea matInput formControlName="obsJw" rows="10"></textarea>
             </mat-form-field>
           </div>

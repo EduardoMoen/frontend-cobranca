@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -20,7 +21,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
-import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import { DEFAULT_PAGE_SIZE } from '../../core/models/common.model';
 import {
   Alinea,
@@ -49,6 +50,7 @@ import {
   LugarService,
   PosicaoChequeService,
   PosicaoContratoService,
+  ResponsavelService,
   TipoCobrancaService,
 } from '../../core/services/domain.services';
 import { NotificationService } from '../../core/services/notification.service';
@@ -81,7 +83,7 @@ const EMPTY_DIVIDA: DividaSave = {
   pasta: null, numeroVara: null, numeroProcesso: null, dataAcao: null,
   dataSpcEnvio: null, statusSpcEnvio: null, dataSpcBaixa: null, statusSpcBaixa: null,
   remessaSpcEnvio: null, remessaSpcBaixa: null, dataAcertoJwMantenedora: null,
-  obsJw: null,
+  obsJw: null, obsResponsavel: null,
   dataResponsavelCobranca: null, statusCancelado: null,
 };
 
@@ -147,6 +149,8 @@ export class DividaComponent implements OnInit {
   private readonly indiceService = inject(IndiceService);
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
+  private readonly responsavelService = inject(ResponsavelService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // ─── Combos ─────────────────────────────────────────────
   readonly entidades = signal<Entidade[]>([]);
@@ -205,9 +209,36 @@ export class DividaComponent implements OnInit {
   readonly hasPrevious = computed(() => this.position() > 1);
   readonly hasNext = computed(() => this.position() > 0 && this.position() < this.totalCount());
 
+  /** Responsável cuja obs está no campo "Observações do responsável". */
+  private obsCarregadaDe: string | null = null;
+
   ngOnInit(): void {
     this.loadCombos();
     this.search();
+    this.watchResponsavel();
+  }
+
+  /**
+   * A aba Observações mostra a obs do responsável: ao trocar o responsável no formulário,
+   * carrega a obs do novo responsável (ao abrir um registro ela já vem com a dívida).
+   */
+  private watchResponsavel(): void {
+    this.form.controls.responsavelId.valueChanges
+      .pipe(
+        filter((id) => id !== this.obsCarregadaDe),
+        switchMap((id) => {
+          this.obsCarregadaDe = id;
+          return id
+            ? this.responsavelService.getById(id).pipe(map((r) => ({ id, obs: r.obs })))
+            : of({ id, obs: null });
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(({ id, obs }) => {
+        // Ignora resposta atrasada se, nesse meio tempo, outro registro foi aberto
+        if (this.form.controls.responsavelId.value !== id) return;
+        this.form.controls.obsResponsavel.setValue(obs ?? null);
+      });
   }
 
   // ═══════════════════════════════════════════════════════
@@ -346,6 +377,8 @@ export class DividaComponent implements OnInit {
       for (const key of Object.keys(EMPTY_DIVIDA) as (keyof DividaSave)[]) {
         values[key] = divida[key] ?? null;
       }
+      // A obs do responsável já veio com a dívida: não buscar de novo no reset
+      this.obsCarregadaDe = divida.responsavelId || null;
       this.form.reset(values as Partial<DividaSave>);
       this.updateLocks();
     });

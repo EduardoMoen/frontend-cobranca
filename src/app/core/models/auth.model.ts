@@ -21,7 +21,9 @@ export interface JwtClaims {
   exp: number;
   escritorio_id?: string;
   nome_escritorio?: string;
-  /** Não é emitido hoje pelo BackEndPy; usado se for adicionado no futuro. */
+  /** First name do usuário (só vem se estiver preenchido no admin). */
+  nome?: string;
+  /** is_superuser do usuário Django (tokens antigos não têm). */
   is_superuser?: boolean;
 }
 
@@ -31,7 +33,7 @@ export interface CurrentUser {
   fullName: string;
   /**
    * true/false quando o token informa is_superuser.
-   * null quando o backend não envia esse claim (comportamento atual do BackEndPy).
+   * null quando o token não tem esse claim (token antigo): tratado como false.
    */
   isSuperuser: boolean | null;
   escritorioId: string | null;

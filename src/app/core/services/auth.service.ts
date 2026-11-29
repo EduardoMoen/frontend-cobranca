@@ -31,10 +31,10 @@ export class AuthService {
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
   /**
-   * Se o token não informar is_superuser (BackEndPy atual), as telas de cadastro geral
-   * ficam visíveis para todos: a API do BackEndPy não restringe esses endpoints.
+   * Vem do claim is_superuser do token (accounts/tokens.py).
+   * Token sem o claim (emitido antes da mudança) conta como NÃO superusuário.
    */
-  readonly isSuperuser = computed(() => this._currentUser()?.isSuperuser ?? true);
+  readonly isSuperuser = computed(() => this._currentUser()?.isSuperuser === true);
   readonly hasEscritorio = computed(() => !!this._currentUser()?.escritorioId);
   readonly escritorioId = computed(() => this._currentUser()?.escritorioId ?? null);
   readonly userId = computed(() => this._currentUser()?.userId ?? null);
@@ -108,7 +108,8 @@ export class AuthService {
     return {
       userId: Number(claims.user_id),
       username: claims.username,
-      fullName: claims.username,
+      // Nome do cadastro quando existir; senão o login
+      fullName: claims.nome?.trim() || claims.username,
       isSuperuser: typeof claims.is_superuser === 'boolean' ? claims.is_superuser : null,
       escritorioId: claims.escritorio_id ?? null,
       escritorioNome: claims.nome_escritorio ?? null,

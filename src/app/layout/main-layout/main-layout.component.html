@@ -9,7 +9,7 @@
   <span class="spacer"></span>
   <button mat-button [matMenuTriggerFor]="userMenu">
     <mat-icon>account_circle</mat-icon>
-    {{ currentUser()?.fullName }}
+    {{ currentUser()?.username }}
   </button>
   <mat-menu #userMenu="matMenu">
     <a mat-menu-item [href]="adminUrl + 'password_change/'" target="_blank" rel="noopener">
@@ -27,8 +27,41 @@
   <mat-sidenav [opened]="sidenavOpen()" mode="side" class="sidenav">
     <mat-nav-list>
       @for (item of menuItems; track item.label) {
-        @if ((!item.superuserOnly || isSuperuser()) && (!item.requiresEscritorio || hasEscritorio())) {
-          @if (item.externalUrl) {
+        @if (canShow(item)) {
+          @if (item.children) {
+            <a
+              mat-list-item
+              (click)="toggleGroup(item)"
+              [class.active-link]="!isExpanded(item) && isGroupActive(item)"
+              [attr.aria-expanded]="isExpanded(item)"
+              class="menu-group"
+            >
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.label }}</span>
+              <mat-icon matListItemMeta class="group-chevron" [class.open]="isExpanded(item)">chevron_right</mat-icon>
+            </a>
+            <!-- Sempre no DOM para animar abrir/fechar; inert tira do foco/teclado quando fechado -->
+            <div class="submenu" [class.open]="isExpanded(item)" [attr.inert]="isExpanded(item) ? null : ''">
+              <div class="submenu-inner">
+                @for (sub of item.children; track sub.label) {
+                  @if (canShow(sub)) {
+                    @if (sub.externalUrl) {
+                      <a mat-list-item [href]="sub.externalUrl" target="_blank" rel="noopener" class="submenu-item">
+                        <mat-icon matListItemIcon>{{ sub.icon }}</mat-icon>
+                        <span matListItemTitle>{{ sub.label }}</span>
+                        <mat-icon matListItemMeta class="external-icon">open_in_new</mat-icon>
+                      </a>
+                    } @else {
+                      <a mat-list-item [routerLink]="sub.route" routerLinkActive="active-link" class="submenu-item">
+                        <mat-icon matListItemIcon>{{ sub.icon }}</mat-icon>
+                        <span matListItemTitle>{{ sub.label }}</span>
+                      </a>
+                    }
+                  }
+                }
+              </div>
+            </div>
+          } @else if (item.externalUrl) {
             <a mat-list-item [href]="item.externalUrl" target="_blank" rel="noopener">
               <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
               <span matListItemTitle>{{ item.label }}</span>

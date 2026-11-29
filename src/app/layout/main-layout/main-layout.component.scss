@@ -15,6 +15,16 @@
   opacity: 0.85;
 }
 
+/*
+ * Ícones no fim da linha (matListItemMeta): o Material aplica neles a fonte de texto
+ * (Roboto) e o nome do ícone aparecia como texto cortado ("expa"). Força a fonte de ícones.
+ */
+.sidenav .mat-icon.group-chevron,
+.sidenav .mat-icon.external-icon {
+  font-family: 'Material Icons' !important;
+  font-feature-settings: 'liga';
+}
+
 .external-icon {
   font-size: 16px;
   width: 16px;
@@ -38,4 +48,91 @@
 
 .content {
   background-color: var(--app-page-bg);
+}
+
+/* Animação suave em hover/seleção de todos os itens do menu */
+.sidenav a.mat-mdc-list-item {
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.menu-group {
+  cursor: pointer;
+}
+
+/* Seta do grupo (›): aponta para a direita fechado e gira para baixo ao abrir */
+.group-chevron {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  opacity: 0.6;
+  transition: transform 250ms ease;
+
+  &.open {
+    transform: rotate(90deg);
+  }
+}
+
+/*
+ * Abre/fecha com animação de altura: grid de 0fr → 1fr
+ * (funciona com altura automática, sem precisar saber quantos itens há).
+ */
+.submenu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 250ms ease, opacity 200ms ease;
+
+  &.open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* A linha vertical fica no bloco (não no item), então não briga com o hover do Material */
+.submenu-inner {
+  overflow: hidden;
+  min-height: 0;
+  margin-left: 28px;
+  border-left: 2px solid rgba(0, 0, 0, 0.12);
+}
+
+/* Submenus: mais baixos, fonte e ícone menores; entram deslizando ao abrir */
+.submenu-item {
+  width: auto;
+  transform: translateX(-8px);
+  transition: transform 250ms ease, background-color 180ms ease, color 180ms ease;
+
+  /* Altura e fonte da linha (tokens do Material 19, M2 e M3) */
+  --mdc-list-list-item-one-line-container-height: 38px;
+  --mat-list-list-item-one-line-container-height: 38px;
+  --mdc-list-list-item-label-text-size: 13px;
+  --mat-list-list-item-label-text-size: 13px;
+
+  mat-icon {
+    font-size: 19px;
+    width: 19px;
+    height: 19px;
+    opacity: 0.75;
+  }
+
+  &.active-link {
+    color: var(--mat-sys-primary, #3f51b5);
+
+    mat-icon {
+      opacity: 1;
+    }
+  }
+}
+
+.submenu.open .submenu-item {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submenu,
+  .submenu-item,
+  .group-chevron,
+  .sidenav a.mat-mdc-list-item {
+    transition: none;
+  }
 }

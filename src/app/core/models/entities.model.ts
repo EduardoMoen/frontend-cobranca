@@ -76,6 +76,7 @@ export interface Responsavel {
   estadoCivil: string | null;
   telefones: string | null;
   email: string | null;
+  obs: string | null;
   entidadeId: string;
   entidadeNome: string | null;
 }
@@ -95,6 +96,7 @@ export interface CreateResponsavel {
   estadoCivil: string | null;
   telefones: string | null;
   email: string | null;
+  obs: string | null;
   entidadeId: string;
 }
 
@@ -228,7 +230,10 @@ export interface DividaSave {
   dataAcertoJwMantenedora: string | null;
 
   // Aba: Observações
+  /** Observações da própria dívida (aba "Observações da Dívida"). */
   obsJw: string | null;
+  /** obs do responsável da dívida (lida e gravada no responsável pelo BackEndPy). */
+  obsResponsavel: string | null;
 
   // Campos que existem só no BackEndPy
   dataResponsavelCobranca: string | null;

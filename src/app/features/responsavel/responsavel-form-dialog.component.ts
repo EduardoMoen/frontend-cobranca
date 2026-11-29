@@ -56,6 +56,7 @@ export class ResponsavelFormDialogComponent implements OnInit {
     estadoCivil: [''],
     telefones: [''],
     email: ['', Validators.email],
+    obs: [''],
   });
 
   ngOnInit(): void {
@@ -79,6 +80,7 @@ export class ResponsavelFormDialogComponent implements OnInit {
         estadoCivil: this.data.estadoCivil ?? '',
         telefones: this.data.telefones ?? '',
         email: this.data.email ?? '',
+        obs: this.data.obs ?? '',
       });
       // Na edição a entidade não pode ser trocada (getRawValue ainda envia o valor original)
       this.form.controls.entidadeId.disable();
@@ -108,6 +110,7 @@ export class ResponsavelFormDialogComponent implements OnInit {
       estadoCivil: v.estadoCivil || null,
       telefones: v.telefones || null,
       email: v.email || null,
+      obs: v.obs || null,
     };
 
     const request = this.data
