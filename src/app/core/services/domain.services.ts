@@ -390,7 +390,7 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
     return body;
   }
 
-  /** Filtros aceitos pelo BackEndPy: entidade, responsável, nº da cobrança, código do aluno e ano. */
+  /** Filtros aceitos pelo BackEndPy: entidade, responsável, nº da cobrança, aluno (código ou nome) e ano. */
   protected override toParams(filter: Record<string, unknown>): ApiParams {
     const params: ApiParams = {};
     const set = (key: string, value: unknown) => {
@@ -400,6 +400,8 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
     set('responsavel', filter['responsavelId']);
     set('numeroCobranca', filter['numeroCobranca']);
     set('codigo_aluno', filter['codigoAluno']);
+    // Código exato ou parte do nome do aluno (filtro "aluno" do BackEndPy)
+    set('aluno', filter['aluno']);
     set('ano', filter['ano']);
     return params;
   }
@@ -482,6 +484,7 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
       parcela: raw.parcela ?? null,
       dataVencimento: raw.dataVencimento,
       valorCobranca: toNumber(raw.valorCobranca) ?? 0,
+      valorPago: toNumber(raw.valorPago),
       nomeAluno: raw.nomeAluno ?? null,
       responsavelId: refId<string>(raw.responsavel) ?? '',
       escolaId: refId<string>(raw.escola),
@@ -670,5 +673,25 @@ export class ImportacaoService {
   /** Cria/atualiza Dívidas a partir dos boletos do staging. */
   validarBoletos(): Observable<ValidarResult> {
     return this.http.post<ValidarResult>(`${api}/validar-boletos/`, {});
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// Envios (e-mails disparados pelo BackEndPy)
+// ═══════════════════════════════════════════════════════════
+
+export interface EnvioEmailResult {
+  enviados: number;
+  destinatario: string;
+  assunto: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class EnviosService {
+  private readonly http = inject(HttpClient);
+
+  /** Envia as cobranças por e-mail (hoje: e-mail de teste fixo no BackEndPy). */
+  enviarCobrancasEmail(): Observable<EnvioEmailResult> {
+    return this.http.post<EnvioEmailResult>(`${api}/enviar-cobrancas-email/`, {});
   }
 }

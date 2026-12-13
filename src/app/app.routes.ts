@@ -115,6 +115,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/importacao/importacao.component').then((m) => m.ImportacaoComponent),
       },
+      {
+        path: 'envios',
+        canActivate: [superuserGuard],
+        loadComponent: () =>
+          import('./features/envios/envios.component').then((m) => m.EnviosComponent),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

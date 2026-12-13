@@ -79,7 +79,8 @@ const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 1
   providers: [
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
-      useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } satisfies MatFormFieldDefaultOptions,
+      // floatLabel 'always': rótulo fixo no alto (este provider substitui o global do app.config)
+      useValue: { appearance: 'outline', subscriptSizing: 'dynamic', floatLabel: 'always' } satisfies MatFormFieldDefaultOptions,
     },
   ],
   templateUrl: './acordo.component.html',

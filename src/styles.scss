@@ -61,6 +61,19 @@ body {
   width: 100%;
 }
 
+/*
+ * Painel de opções de mat-select que não quebra linha (usar com panelClass="select-no-wrap"
+ * e [panelWidth]="null", para o painel crescer até o tamanho do maior texto).
+ * O painel abre em overlay fora do componente, por isso a regra é global.
+ */
+.select-no-wrap {
+  max-width: 90vw;
+
+  .mat-mdc-option .mdc-list-item__primary-text {
+    white-space: nowrap;
+  }
+}
+
 .spacer {
   flex: 1 1 auto;
 }

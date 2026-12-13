@@ -1,0 +1,28 @@
+<div class="page-container">
+  <div class="header">
+    <h1>Envios</h1>
+  </div>
+
+  <div class="acoes">
+    <mat-card>
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="icone">forward_to_inbox</mat-icon>
+        <mat-card-title>Enviar Cobranças Por E-Mail</mat-card-title>
+        <mat-card-subtitle>Envia as cobranças por e-mail.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-actions>
+        <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="enviarCobrancasEmail()">
+          <mat-icon>send</mat-icon> Enviar Cobranças Por E-Mail
+        </button>
+      </mat-card-actions>
+      @if (executando() === 'cobrancasEmail') { <mat-progress-bar mode="indeterminate" /> }
+      @if (resultados()['cobrancasEmail']; as linhas) {
+        <mat-card-content class="resultado">
+          @for (l of linhas; track l.label) {
+            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
+          }
+        </mat-card-content>
+      }
+    </mat-card>
+  </div>
+</div>

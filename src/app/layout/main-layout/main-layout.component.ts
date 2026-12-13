@@ -56,6 +56,7 @@ export class MainLayoutComponent {
     { label: 'Dívidas', icon: 'request_quote', route: '/dividas', superuserOnly: false, requiresEscritorio: true },
     { label: 'Acordos', icon: 'handshake', route: '/acordos', superuserOnly: false, requiresEscritorio: true },
     { label: 'Importação', icon: 'cloud_download', route: '/importacao', superuserOnly: true },
+    { label: 'Envios', icon: 'outgoing_mail', route: '/envios', superuserOnly: true },
     {
       label: 'Tabelas',
       icon: 'table_chart',

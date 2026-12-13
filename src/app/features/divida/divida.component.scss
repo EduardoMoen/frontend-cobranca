@@ -90,6 +90,10 @@ h1 {
   flex: 2 1 300px;
 }
 
+.col-3 {
+  flex: 3 1 450px;
+}
+
 .col-fixed {
   flex: 0 1 240px;
 }
@@ -156,6 +160,33 @@ h1 {
 
 .num {
   text-align: right;
+}
+
+/*
+ * Grid de consulta: uma linha por registro. O texto que não cabe é cortado com "…"
+ * (o conteúdo completo aparece ao parar o mouse sobre a célula, pelo title).
+ * table-layout fixed: as larguras abaixo valem; as colunas sem largura dividem o resto.
+ */
+.grid-consulta {
+  width: 100%;
+  table-layout: fixed;
+
+  th.mat-mdc-header-cell,
+  td.mat-mdc-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .mat-column-numeroCobranca { width: 110px; }
+  .mat-column-parcela { width: 70px; }
+  .mat-column-tipoCobrancaNome { width: 120px; }
+  .mat-column-dataVencimento { width: 100px; }
+  .mat-column-valorCobranca,
+  .mat-column-valorPago { width: 110px; }
+  /* Entidade, Responsável e Aluno ficam com o espaço restante */
 }
 
 .empty {

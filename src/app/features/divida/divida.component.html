@@ -126,7 +126,7 @@
               </mat-form-field>
 
               <app-responsavel-autocomplete
-                class="col col-2"
+                class="col"
                 formControlName="responsavelId"
                 label="Responsável"
                 [required]="true"
@@ -268,7 +268,7 @@
               </mat-form-field>
 
               <app-responsavel-autocomplete
-                class="col col-2"
+                class="col col-3"
                 formControlName="responsavelAtualId"
                 label="Responsável atual"
                 [entidadeId]="form.controls.entidadeId.value"
@@ -665,7 +665,12 @@
       <form [formGroup]="filterForm" (ngSubmit)="search()" class="filter-row">
         <mat-form-field appearance="outline" class="filter">
           <mat-label>Entidade</mat-label>
-          <mat-select formControlName="entidadeId" (selectionChange)="onFilterEntidadeChange()">
+          <mat-select
+            formControlName="entidadeId"
+            (selectionChange)="onFilterEntidadeChange()"
+            panelClass="select-no-wrap"
+            [panelWidth]="null"
+          >
             <mat-option [value]="null">Todas</mat-option>
             @for (e of entidades(); track e.id) {
               <mat-option [value]="e.id">{{ e.nome }}</mat-option>
@@ -686,8 +691,8 @@
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="filter">
-          <mat-label>Código do aluno</mat-label>
-          <input matInput type="number" step="1" formControlName="codigoAluno" />
+          <mat-label>Aluno (código ou nome)</mat-label>
+          <input matInput formControlName="aluno" maxlength="100" />
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="filter">
@@ -708,7 +713,7 @@
       }
 
       <div class="table-container">
-        <table mat-table [dataSource]="items()">
+        <table mat-table [dataSource]="items()" class="grid-consulta">
           <ng-container matColumnDef="numeroCobranca">
             <th mat-header-cell *matHeaderCellDef>Nº cobrança</th>
             <td mat-cell *matCellDef="let item">{{ item.numeroCobranca }}</td>
@@ -719,15 +724,15 @@
           </ng-container>
           <ng-container matColumnDef="entidadeNome">
             <th mat-header-cell *matHeaderCellDef>Entidade</th>
-            <td mat-cell *matCellDef="let item">{{ item.entidadeNome }}</td>
+            <td mat-cell *matCellDef="let item" [attr.title]="item.entidadeNome">{{ item.entidadeNome }}</td>
           </ng-container>
           <ng-container matColumnDef="responsavelNome">
             <th mat-header-cell *matHeaderCellDef>Responsável</th>
-            <td mat-cell *matCellDef="let item">{{ item.responsavelNome }}</td>
+            <td mat-cell *matCellDef="let item" [attr.title]="item.responsavelNome">{{ item.responsavelNome }}</td>
           </ng-container>
           <ng-container matColumnDef="tipoCobrancaNome">
             <th mat-header-cell *matHeaderCellDef>Tipo</th>
-            <td mat-cell *matCellDef="let item">{{ item.tipoCobrancaNome }}</td>
+            <td mat-cell *matCellDef="let item" [attr.title]="item.tipoCobrancaNome">{{ item.tipoCobrancaNome }}</td>
           </ng-container>
           <ng-container matColumnDef="dataVencimento">
             <th mat-header-cell *matHeaderCellDef>Vencimento</th>
@@ -737,9 +742,16 @@
             <th mat-header-cell *matHeaderCellDef class="num">Valor</th>
             <td mat-cell *matCellDef="let item" class="num">{{ item.valorCobranca | currency }}</td>
           </ng-container>
+          <ng-container matColumnDef="valorPago">
+            <th mat-header-cell *matHeaderCellDef class="num">Valor pago</th>
+            <td mat-cell *matCellDef="let item" class="num">
+              <!-- 0 ou nulo: célula vazia -->
+              @if (item.valorPago) { {{ item.valorPago | currency }} }
+            </td>
+          </ng-container>
           <ng-container matColumnDef="nomeAluno">
             <th mat-header-cell *matHeaderCellDef>Aluno</th>
-            <td mat-cell *matCellDef="let item">{{ item.nomeAluno }}</td>
+            <td mat-cell *matCellDef="let item" [attr.title]="item.nomeAluno">{{ item.nomeAluno }}</td>
           </ng-container>
 
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

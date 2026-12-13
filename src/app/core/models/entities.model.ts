@@ -270,6 +270,7 @@ export interface DividaListItem {
   parcela: string | null;
   dataVencimento: string;
   valorCobranca: number;
+  valorPago: number | null;
   nomeAluno: string | null;
   responsavelId: string;
   escolaId: string | null;

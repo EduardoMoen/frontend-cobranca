@@ -129,7 +129,8 @@ type DividaControls = { [K in keyof DividaSave]: FormControl<DividaSave[K] | nul
     // Espaço da mensagem de erro só aparece quando há erro: reduz a altura das linhas
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
-      useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } satisfies MatFormFieldDefaultOptions,
+      // floatLabel 'always': rótulo fixo no alto (este provider substitui o global do app.config)
+      useValue: { appearance: 'outline', subscriptSizing: 'dynamic', floatLabel: 'always' } satisfies MatFormFieldDefaultOptions,
     },
   ],
   templateUrl: './divida.component.html',
@@ -183,16 +184,17 @@ export class DividaComponent implements OnInit {
   readonly filterForm = new FormGroup({
     entidadeId: new FormControl<string | null>(null),
     responsavelId: new FormControl<string | null>(null),
-    // Filtros oferecidos pelo BackEndPy: entidade, responsável, nº da cobrança, código do aluno e ano
+    // Filtros oferecidos pelo BackEndPy: entidade, responsável, nº da cobrança, aluno e ano
     numeroCobranca: new FormControl<string | null>(null),
-    codigoAluno: new FormControl<number | null>(null),
+    /** Código exato do aluno ou parte do nome. */
+    aluno: new FormControl<string | null>(null),
     ano: new FormControl<number | null>(null),
   });
 
   // ─── Grid e navegador ───────────────────────────────────
   readonly displayedColumns = [
     'numeroCobranca', 'parcela', 'entidadeNome', 'responsavelNome',
-    'tipoCobrancaNome', 'dataVencimento', 'valorCobranca', 'nomeAluno',
+    'tipoCobrancaNome', 'dataVencimento', 'valorCobranca', 'valorPago', 'nomeAluno',
   ];
   readonly items = signal<DividaListItem[]>([]);
   readonly totalCount = signal(0);
@@ -277,7 +279,7 @@ export class DividaComponent implements OnInit {
         entidadeId: f.entidadeId,
         responsavelId: f.responsavelId,
         numeroCobranca: f.numeroCobranca?.trim(),
-        codigoAluno: f.codigoAluno,
+        aluno: f.aluno?.trim(),
         ano: f.ano,
         page: page + 1,
         pageSize: this.pageSize(),
@@ -751,6 +753,7 @@ export class DividaComponent implements OnInit {
       parcela: d.parcela,
       dataVencimento: d.dataVencimento,
       valorCobranca: d.valorCobranca,
+      valorPago: d.valorPago,
       nomeAluno: d.nomeAluno,
       responsavelId: d.responsavelId,
       escolaId: d.escolaId,
