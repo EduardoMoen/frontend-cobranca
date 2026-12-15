@@ -479,7 +479,7 @@
           <div class="tab-body">
             <!-- Linha 1 -->
             <div class="row">
-              <mat-form-field appearance="outline" class="col">
+              <mat-form-field appearance="outline" class="col readonly">
                 <mat-label>Nº do recibo</mat-label>
                 <input matInput type="number" step="1" formControlName="numeroRecibo" />
               </mat-form-field>
@@ -488,10 +488,7 @@
                 <mat-label>Impressão da carta</mat-label>
                 <input matInput [value]="(current()?.dataImpressaoCarta | date: 'dd/MM/yyyy') ?? ''" readonly tabindex="-1" />
               </mat-form-field>
-            </div>
-
-            <!-- Linha 2 -->
-            <div class="row">
+            
               <mat-form-field appearance="outline" class="col col-2">
                 <mat-label>Responsável pela cobrança</mat-label>
                 <input matInput formControlName="nomeResponsavelCobranca" maxlength="100" />

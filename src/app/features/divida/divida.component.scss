@@ -4,6 +4,8 @@
   --mat-form-field-container-vertical-padding: 8px;
   --mat-form-field-container-text-line-height: 20px;
   --mdc-secondary-navigation-tab-container-height: 40px;
+  /* ALTURA DAS ABAS: todas as abas da dívida têm esta altura (conteúdo maior ganha rolagem) */
+  --divida-tab-altura: 380px;
   display: block;
 }
 
@@ -62,6 +64,10 @@ h1 {
 
 .tab-body {
   padding: 12px 16px 4px;
+  /* Altura igual em todas as abas: valor em --divida-tab-altura (:host, no topo deste arquivo) */
+  height: var(--divida-tab-altura);
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .tab-error {
