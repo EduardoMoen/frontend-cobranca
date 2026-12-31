@@ -12,8 +12,14 @@ export interface LimparImportacaoResult {
 }
 
 export interface ImportarResult {
+  status_cobranca?: number;
+  paginas?: number;
+  total_registros_api?: number;
   total_recebidos: number;
   total_importados: number;
+  boletos_importados?: number;
+  telefones_importados?: number;
+  total_nao_obtidos?: number;
 }
 
 export interface ValidarResult {

@@ -1,111 +1,203 @@
 <div class="page-container">
   <div class="header">
-    <h1>Importação</h1>
+    <div>
+      <h1>Importação</h1>
+      <p class="subtitle">Sincronize os responsáveis e boletos da API externa e valide os registros no sistema.</p>
+    </div>
+  </div>
+
+  <div class="fluxo-banner">
+    <mat-icon>info</mat-icon>
+    <span>
+      Ordem recomendada:
+      <strong>1. Limpar</strong>
+      <span class="sep">→</span>
+      <strong>2. Importar</strong>
+      <span class="sep">→</span>
+      <strong>3. Validar Responsável</strong>
+      <span class="sep">→</span>
+      <strong>4. Validar Dívida</strong>
+    </span>
   </div>
 
   <div class="acoes">
-    <mat-card>
-      <mat-card-header>
-        <mat-icon mat-card-avatar class="icone warn">delete_sweep</mat-icon>
-        <mat-card-title>Limpar Importação</mat-card-title>
-        <mat-card-subtitle>Apaga os boletos, telefones e responsáveis importados.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-actions>
+    <mat-card class="step-card warn-card">
+      <div class="card-top">
+        <div class="icon-wrap warn">
+          <mat-icon>delete_sweep</mat-icon>
+        </div>
+        <span class="step-badge warn">Etapa 1</span>
+      </div>
+      <div class="card-body">
+        <h2>Limpar Importação</h2>
+        <p>Apaga todos os boletos, telefones e responsáveis da área temporária (staging). Os cadastros principais não são alterados.</p>
+      </div>
+      <div class="card-footer">
         <button mat-flat-button color="warn" [disabled]="!!executando()" (click)="limpar()">
-          <mat-icon>delete_sweep</mat-icon> Limpar Importação
+          <mat-icon>delete_sweep</mat-icon>
+          {{ executando() === 'limpar' ? 'Executando...' : 'Limpar Importação' }}
         </button>
-      </mat-card-actions>
+      </div>
       @if (executando() === 'limpar') { <mat-progress-bar mode="indeterminate" /> }
       @if (resultados()['limpar']; as linhas) {
-        <mat-card-content class="resultado">
-          @for (l of linhas; track l.label) {
-            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
-          }
-        </mat-card-content>
+        <div class="resultado">
+          <div class="resultado-header">
+            <mat-icon>check_circle</mat-icon>
+            <span>Concluído às {{ concluidoEm()['limpar'] | date: 'HH:mm:ss' }}</span>
+          </div>
+          <div class="resultado-lista">
+            @for (l of linhas; track l.label) {
+              <div class="resultado-item" [class.warn]="l.destaque === 'warn'">
+                <span>{{ l.label }}</span>
+                <strong>{{ l.valor }}</strong>
+              </div>
+            }
+          </div>
+        </div>
       }
     </mat-card>
 
-    <mat-card>
-      <mat-card-header>
-        <mat-icon mat-card-avatar class="icone">cloud_download</mat-icon>
-        <mat-card-title>Importar</mat-card-title>
-        <mat-card-subtitle>Busca responsáveis e boletos na API externa.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-actions>
+    <mat-card class="step-card">
+      <div class="card-top">
+        <div class="icon-wrap">
+          <mat-icon>cloud_download</mat-icon>
+        </div>
+        <span class="step-badge">Etapa 2</span>
+      </div>
+      <div class="card-body">
+        <h2>Importar</h2>
+        <p>Busca todos os responsáveis com boletos na API externa de forma sequencial e grava na área temporária.</p>
+      </div>
+      <div class="card-footer">
         <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="importar()">
-          <mat-icon>cloud_download</mat-icon> Importar
+          <mat-icon>cloud_download</mat-icon>
+          {{ executando() === 'importar' ? 'Executando...' : 'Importar' }}
         </button>
-      </mat-card-actions>
+      </div>
       @if (executando() === 'importar') { <mat-progress-bar mode="indeterminate" /> }
       @if (resultados()['importar']; as linhas) {
-        <mat-card-content class="resultado">
-          @for (l of linhas; track l.label) {
-            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
-          }
-        </mat-card-content>
+        <div class="resultado">
+          <div class="resultado-header">
+            <mat-icon>check_circle</mat-icon>
+            <span>Concluído às {{ concluidoEm()['importar'] | date: 'HH:mm:ss' }}</span>
+          </div>
+          <div class="resultado-lista">
+            @for (l of linhas; track l.label) {
+              <div class="resultado-item" [class.warn]="l.destaque === 'warn'">
+                <span>{{ l.label }}</span>
+                <strong>{{ l.valor }}</strong>
+              </div>
+            }
+          </div>
+        </div>
       }
     </mat-card>
 
-    <mat-card>
-      <mat-card-header>
-        <mat-icon mat-card-avatar class="icone">filter_alt</mat-icon>
-        <mat-card-title>Importar Status 2</mat-card-title>
-        <mat-card-subtitle>Busca responsáveis e boletos com StatusCobranca=2.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-actions>
+    <mat-card class="step-card">
+      <div class="card-top">
+        <div class="icon-wrap">
+          <mat-icon>filter_alt</mat-icon>
+        </div>
+        <span class="step-badge">Etapa 2 · Filtro</span>
+      </div>
+      <div class="card-body">
+        <h2>Importar Status 2</h2>
+        <p>Busca responsáveis e boletos filtrados na API externa com <code>StatusCobranca=2</code> e grava na área temporária.</p>
+      </div>
+      <div class="card-footer">
         <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="importarStatus2()">
-          <mat-icon>filter_alt</mat-icon> Importar Status 2
+          <mat-icon>filter_alt</mat-icon>
+          {{ executando() === 'importarStatus2' ? 'Executando...' : 'Importar Status 2' }}
         </button>
-      </mat-card-actions>
+      </div>
       @if (executando() === 'importarStatus2') { <mat-progress-bar mode="indeterminate" /> }
       @if (resultados()['importarStatus2']; as linhas) {
-        <mat-card-content class="resultado">
-          @for (l of linhas; track l.label) {
-            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
-          }
-        </mat-card-content>
+        <div class="resultado">
+          <div class="resultado-header">
+            <mat-icon>check_circle</mat-icon>
+            <span>Concluído às {{ concluidoEm()['importarStatus2'] | date: 'HH:mm:ss' }}</span>
+          </div>
+          <div class="resultado-lista">
+            @for (l of linhas; track l.label) {
+              <div class="resultado-item" [class.warn]="l.destaque === 'warn'">
+                <span>{{ l.label }}</span>
+                <strong>{{ l.valor }}</strong>
+              </div>
+            }
+          </div>
+        </div>
       }
     </mat-card>
 
-    <mat-card>
-      <mat-card-header>
-        <mat-icon mat-card-avatar class="icone">how_to_reg</mat-icon>
-        <mat-card-title>Validar Responsável</mat-card-title>
-        <mat-card-subtitle>Cria ou atualiza os Responsáveis a partir da importação.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-actions>
+    <mat-card class="step-card">
+      <div class="card-top">
+        <div class="icon-wrap">
+          <mat-icon>how_to_reg</mat-icon>
+        </div>
+        <span class="step-badge">Etapa 3</span>
+      </div>
+      <div class="card-body">
+        <h2>Validar Responsável</h2>
+        <p>Cria ou atualiza os cadastros de Responsáveis a partir dos dados recebidos na importação.</p>
+      </div>
+      <div class="card-footer">
         <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="validarResponsavel()">
-          <mat-icon>how_to_reg</mat-icon> Validar Responsável
+          <mat-icon>how_to_reg</mat-icon>
+          {{ executando() === 'validarResponsavel' ? 'Executando...' : 'Validar Responsável' }}
         </button>
-      </mat-card-actions>
+      </div>
       @if (executando() === 'validarResponsavel') { <mat-progress-bar mode="indeterminate" /> }
       @if (resultados()['validarResponsavel']; as linhas) {
-        <mat-card-content class="resultado">
-          @for (l of linhas; track l.label) {
-            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
-          }
-        </mat-card-content>
+        <div class="resultado">
+          <div class="resultado-header">
+            <mat-icon>check_circle</mat-icon>
+            <span>Concluído às {{ concluidoEm()['validarResponsavel'] | date: 'HH:mm:ss' }}</span>
+          </div>
+          <div class="resultado-lista">
+            @for (l of linhas; track l.label) {
+              <div class="resultado-item" [class.warn]="l.destaque === 'warn'">
+                <span>{{ l.label }}</span>
+                <strong>{{ l.valor }}</strong>
+              </div>
+            }
+          </div>
+        </div>
       }
     </mat-card>
 
-    <mat-card>
-      <mat-card-header>
-        <mat-icon mat-card-avatar class="icone">fact_check</mat-icon>
-        <mat-card-title>Validar Dívida</mat-card-title>
-        <mat-card-subtitle>Cria ou atualiza as Dívidas a partir dos boletos importados.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-actions>
+    <mat-card class="step-card">
+      <div class="card-top">
+        <div class="icon-wrap">
+          <mat-icon>fact_check</mat-icon>
+        </div>
+        <span class="step-badge">Etapa 4</span>
+      </div>
+      <div class="card-body">
+        <h2>Validar Dívida</h2>
+        <p>Cria ou atualiza as Dívidas do sistema a partir dos boletos gravados na importação.</p>
+      </div>
+      <div class="card-footer">
         <button mat-flat-button color="primary" [disabled]="!!executando()" (click)="validarDivida()">
-          <mat-icon>fact_check</mat-icon> Validar Dívida
+          <mat-icon>fact_check</mat-icon>
+          {{ executando() === 'validarDivida' ? 'Executando...' : 'Validar Dívida' }}
         </button>
-      </mat-card-actions>
+      </div>
       @if (executando() === 'validarDivida') { <mat-progress-bar mode="indeterminate" /> }
       @if (resultados()['validarDivida']; as linhas) {
-        <mat-card-content class="resultado">
-          @for (l of linhas; track l.label) {
-            <div><span>{{ l.label }}</span><strong>{{ l.valor }}</strong></div>
-          }
-        </mat-card-content>
+        <div class="resultado">
+          <div class="resultado-header">
+            <mat-icon>check_circle</mat-icon>
+            <span>Concluído às {{ concluidoEm()['validarDivida'] | date: 'HH:mm:ss' }}</span>
+          </div>
+          <div class="resultado-lista">
+            @for (l of linhas; track l.label) {
+              <div class="resultado-item" [class.warn]="l.destaque === 'warn'">
+                <span>{{ l.label }}</span>
+                <strong>{{ l.valor }}</strong>
+              </div>
+            }
+          </div>
+        </div>
       }
     </mat-card>
   </div>
