@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AcordoDetalhe, AcordoResumo, AcordoSave } from '../models/entities.model';
-import { ApiParams, CrudService, refId, toDecimal, toNumber } from './crud.service';
+import { ApiParams, CrudService, refId, toDecimal, toNumber, valorEfetivoDivida } from './crud.service';
 
 const api = environment.apiUrl;
 
@@ -62,7 +62,7 @@ export class AcordoService extends CrudService<AcordoResumo, AcordoSave, AcordoS
           numeroCobranca: d.numeroCobranca,
           parcela: d.parcela ?? null,
           dataVencimento: d.dataVencimento,
-          valorCobranca: toNumber(d.valorCobranca) ?? 0,
+          valorCobranca: valorEfetivoDivida(d),
           nomeAluno: d.nomeAluno ?? null,
         })),
       }))

@@ -5,7 +5,7 @@ import { environment } from '../../../environments/environment';
 import { PagedResult } from '../models/common.model';
 import { AcordoDivida, Divida, DividaListItem, DividaSave } from '../models/entities.model';
 import { AuthService } from './auth.service';
-import { ApiParams, CrudService, refField, refId, toDecimal, toNumber } from './crud.service';
+import { ApiParams, CrudService, refField, refId, toDecimal, toNumber, valorEfetivoDivida } from './crud.service';
 
 const api = environment.apiUrl;
 
@@ -186,7 +186,7 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
       numeroCobranca: raw.numeroCobranca,
       parcela: raw.parcela ?? null,
       dataVencimento: raw.dataVencimento,
-      valorCobranca: toNumber(raw.valorCobranca) ?? 0,
+      valorCobranca: valorEfetivoDivida(raw),
       nomeAluno: raw.nomeAluno ?? null,
       emAcordo: raw.acordo !== null && raw.acordo !== undefined,
       acordoId: refId<string>(raw.acordo),
@@ -203,7 +203,7 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
       numeroCobranca: raw.numeroCobranca,
       parcela: raw.parcela ?? null,
       dataVencimento: raw.dataVencimento,
-      valorCobranca: toNumber(raw.valorCobranca) ?? 0,
+      valorCobranca: valorEfetivoDivida(raw),
       valorPago: toNumber(raw.valorPago),
       nomeAluno: raw.nomeAluno ?? null,
       responsavelId: refId<string>(raw.responsavel) ?? '',

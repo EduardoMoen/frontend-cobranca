@@ -185,3 +185,15 @@ export const refId = <K extends string | number>(value: unknown): K | null => {
 /** Campo de um objeto aninhado (ex.: entidade.nome). */
 export const refField = (value: unknown, field: string): string | null =>
   value && typeof value === 'object' ? ((value as Record<string, unknown>)[field] as string) ?? null : null;
+
+/** Valor efetivo da dívida: usa valorCobrancaAcao quando statusValorAcao estiver marcado. */
+export const valorEfetivoDivida = (raw: {
+  valorCobranca?: unknown;
+  valorCobrancaAcao?: unknown;
+  statusValorAcao?: unknown;
+}): number => {
+  if (raw.statusValorAcao === true && raw.valorCobrancaAcao !== null && raw.valorCobrancaAcao !== undefined) {
+    return toNumber(raw.valorCobrancaAcao) ?? 0;
+  }
+  return toNumber(raw.valorCobranca) ?? 0;
+};

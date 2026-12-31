@@ -425,6 +425,10 @@ export class DividaComponent implements OnInit {
       this.notification.error('Verifique os campos obrigatórios na aba Dívida.');
       return;
     }
+    if (this.form.controls.statusValorAcao.value && this.form.controls.valorCobrancaAcao.value === null) {
+      this.notification.error("Informe o Valor (ação) quando 'Valor ação' estiver marcado.");
+      return;
+    }
 
     const dto = toDividaPayload(this.form);
     const divida = this.current();
@@ -607,7 +611,7 @@ export class DividaComponent implements OnInit {
     const c = this.form.controls;
     if (c.valorCorrigido.value !== null) return;
 
-    const valor = c.valorCobranca.value;
+    const valor = this.valorBase();
     const inicial = c.indiceInicial.value;
     const final = c.indiceFinal.value;
     if (valor === null || inicial === null || final === null || inicial === 0) return;
@@ -641,11 +645,11 @@ export class DividaComponent implements OnInit {
     );
   }
 
-  /** valorMultaJw = valorCobranca * percentualMulta / 100 */
+  /** valorMultaJw = valorBase * percentualMulta / 100 */
   recalcMultaJw(): void {
     const c = this.form.controls;
     const perc = c.percentualMulta.value;
-    const valor = c.valorCobranca.value;
+    const valor = this.valorBase();
     if (perc === null || valor === null) return;
     this.setCalc('valorMultaJw', round2((valor * perc) / 100));
   }
@@ -654,7 +658,7 @@ export class DividaComponent implements OnInit {
   recalcJuroJw(): void {
     const c = this.form.controls;
     const perc = c.percentualJuros.value;
-    const base = c.valorCorrigido.value ?? c.valorCobranca.value;
+    const base = c.valorCorrigido.value ?? this.valorBase();
     const dias = c.numeroDias.value;
     if (perc === null || base === null || dias === null) return;
     this.setCalc('valorJuroJw', round2((base * dias * perc) / 100 / 30));
@@ -673,6 +677,15 @@ export class DividaComponent implements OnInit {
   // Auxiliares
   // ═══════════════════════════════════════════════════════
 
+  /** Valor base efetivo: usa valorCobrancaAcao quando "Valor ação" estiver marcado. */
+  private valorBase(): number | null {
+    const c = this.form.controls;
+    if (c.statusValorAcao.value === true && c.valorCobrancaAcao.value !== null) {
+      return c.valorCobrancaAcao.value;
+    }
+    return c.valorCobranca.value;
+  }
+
   private toListItem(d: Divida, previous: DividaListItem): DividaListItem {
     return {
       id: d.id,
@@ -682,7 +695,7 @@ export class DividaComponent implements OnInit {
       numeroCobranca: d.numeroCobranca,
       parcela: d.parcela,
       dataVencimento: d.dataVencimento,
-      valorCobranca: d.valorCobranca,
+      valorCobranca: d.statusValorAcao && d.valorCobrancaAcao !== null ? d.valorCobrancaAcao : d.valorCobranca,
       valorPago: d.valorPago,
       nomeAluno: d.nomeAluno,
       responsavelId: d.responsavelId,
