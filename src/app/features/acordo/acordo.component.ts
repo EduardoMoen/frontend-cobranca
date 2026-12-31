@@ -24,7 +24,6 @@ import {
   AcordoDetalhe,
   AcordoDivida,
   AcordoResumo,
-  AcordoSave,
   Entidade,
   ResponsavelOption,
 } from '../../core/models/entities.model';
@@ -36,25 +35,15 @@ import {
 } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ResponsavelAutocompleteComponent } from '../../shared/components/responsavel-autocomplete/responsavel-autocomplete.component';
 import { MoneyInputDirective } from '../../shared/directives/money-input.directive';
-
-type ParcelaGroup = FormGroup<{
-  vencimento: FormControl<string | null>;
-  valor: FormControl<number | null>;
-  dataPagamento: FormControl<string | null>;
-}>;
-
-const today = (): string => new Date().toISOString().substring(0, 10);
-
-/** Soma o número de meses a uma data 'yyyy-MM-dd' (mantém o dia quando possível). */
-function addMonths(date: string, months: number): string {
-  const [y, m, d] = date.substring(0, 10).split('-').map(Number);
-  const target = new Date(Date.UTC(y, m - 1 + months, 1));
-  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-  target.setUTCDate(Math.min(d, lastDay));
-  return target.toISOString().substring(0, 10);
-}
-
-const round2 = (v: number): number => Math.round((v + Number.EPSILON) * 100) / 100;
+import {
+  ParcelaGroup,
+  addMonthsIso,
+  buildAcordoSaveDto,
+  createParcelaGroup,
+  formatBrl,
+  round2,
+  todayIso,
+} from './acordo-form.helper';
 
 @Component({
   selector: 'app-acordo',
@@ -99,7 +88,7 @@ export class AcordoComponent implements OnInit {
   readonly form = new FormGroup({
     entidadeId: new FormControl<string | null>(null, Validators.required),
     responsavelId: new FormControl<string | null>({ value: null, disabled: true }, Validators.required),
-    data: new FormControl<string | null>(today(), Validators.required),
+    data: new FormControl<string | null>(todayIso(), Validators.required),
     valor: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
   });
 
@@ -265,7 +254,7 @@ export class AcordoComponent implements OnInit {
       this.current.set(null);
       this.selectedId.set(null);
       this.responsavelOption.set(null);
-      this.form.reset({ entidadeId: null, responsavelId: null, data: today(), valor: null });
+      this.form.reset({ entidadeId: null, responsavelId: null, data: todayIso(), valor: null });
       this.dividas.set([]);
       this.dividasAlteradas.set(false);
       this.setParcelas([]);
@@ -365,11 +354,11 @@ export class AcordoComponent implements OnInit {
   adicionarParcela(): void {
     const rows = this.parcelas.getRawValue();
     const ultima = rows.length ? rows[rows.length - 1].vencimento : null;
-    const base = ultima ?? this.form.controls.data.value ?? today();
+    const base = ultima ?? this.form.controls.data.value ?? todayIso();
     const restante = this.diferenca();
 
-    this.parcelas.push(this.parcelaGroup({
-      vencimento: ultima ? addMonths(base, 1) : base,
+    this.parcelas.push(createParcelaGroup({
+      vencimento: ultima ? addMonthsIso(base, 1) : base,
       valor: restante > 0 ? restante : null,
       dataPagamento: null,
     }));
@@ -388,19 +377,11 @@ export class AcordoComponent implements OnInit {
 
   private setParcelas(parcelas: { vencimento: string; valor: number; dataPagamento: string | null; baixada?: boolean }[]): void {
     this.parcelas.clear({ emitEvent: false });
-    for (const p of parcelas) this.parcelas.push(this.parcelaGroup(p), { emitEvent: false });
+    for (const p of parcelas) this.parcelas.push(createParcelaGroup(p), { emitEvent: false });
     this.parcelasBaixadas.set(parcelas.map((p) => !!p.baixada));
     this.parcelas.updateValueAndValidity();
     this.parcelas.markAsPristine();
     this.parcelaRows.set([...this.parcelas.controls]);
-  }
-
-  private parcelaGroup(p: { vencimento: string | null; valor: number | null; dataPagamento: string | null }): ParcelaGroup {
-    return new FormGroup({
-      vencimento: new FormControl<string | null>(p.vencimento, Validators.required),
-      valor: new FormControl<number | null>(p.valor, [Validators.required, Validators.min(0.01)]),
-      dataPagamento: new FormControl<string | null>(p.dataPagamento),
-    });
   }
 
   private applyParcelaLocks(): void {
@@ -441,7 +422,7 @@ export class AcordoComponent implements OnInit {
               data: {
                 title: 'Parcelas não fecham com o acordo',
                 message:
-                  `A soma das parcelas difere do valor do acordo em ${this.formatMoney(Math.abs(diferenca))} ` +
+                  `A soma das parcelas difere do valor do acordo em ${formatBrl(Math.abs(diferenca))} ` +
                   `(${diferenca > 0 ? 'faltam' : 'sobram'}). Gravar mesmo assim?`,
                 confirmText: 'Gravar',
               } satisfies ConfirmDialogData,
@@ -455,18 +436,11 @@ export class AcordoComponent implements OnInit {
   }
 
   private doSave(): void {
-    const v = this.form.getRawValue();
-    const dto: AcordoSave = {
-      responsavelId: v.responsavelId!,
-      data: v.data!,
-      valor: v.valor!,
-      parcelas: this.parcelas.getRawValue().map((p) => ({
-        vencimento: p.vencimento!,
-        valor: p.valor!,
-        dataPagamento: p.dataPagamento || null,
-      })),
-      dividaIds: this.dividas().map((d) => d.id),
-    };
+    const dto = buildAcordoSaveDto(
+      this.form.getRawValue(),
+      this.parcelas.getRawValue(),
+      this.dividas()
+    );
 
     const atual = this.current();
     this.saving.set(true);
@@ -526,9 +500,5 @@ export class AcordoComponent implements OnInit {
       })
       .afterClosed()
       .pipe(map((r) => r === true));
-  }
-
-  private formatMoney(value: number): string {
-    return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 }

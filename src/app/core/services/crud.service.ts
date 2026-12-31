@@ -2,8 +2,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { DEFAULT_PAGE_SIZE, PagedResult } from '../models/common.model';
 
-/** Página fixa do BackEndPy (REST_FRAMEWORK.PAGE_SIZE). O Django não aceita page_size. */
+/** Página padrão do BackEndPy (StandardPagination.page_size). */
 export const API_PAGE_SIZE = 100;
+
+/** Limite máximo de itens por página aceito pelo BackEndPy (StandardPagination.max_page_size). */
+export const MAX_API_PAGE_SIZE = 1000;
 
 /** Resposta paginada do Django REST Framework (PageNumberPagination). */
 export interface DrfPage<T> {
@@ -20,8 +23,7 @@ export type ApiParams = Record<string, string>;
  *
  * Traduz o contrato do DRF para o modelo usado pelas telas:
  * - URLs com barra final (/api/bancos/, /api/bancos/1/).
- * - Paginação: o DRF devolve páginas fixas de 100; aqui a página pedida pela tela
- *   (20, 50 ou 100 linhas) é recortada dessa página.
+ * - Paginação: envia page e page_size diretamente ao DRF (StandardPagination, até 1000 por página).
  * - fromApi/toApi/toParams convertem nomes de campos, objetos aninhados e decimais.
  */
 export abstract class CrudService<T, TCreate, TUpdate, TId = string> {
@@ -105,14 +107,13 @@ export abstract class CrudService<T, TCreate, TUpdate, TId = string> {
   // ─── Auxiliares ─────────────────────────────────────────
 
   /**
-   * Lê a página pedida pela tela a partir das páginas fixas do DRF.
-   * 20, 50 e 100 dividem 100, então cada página da tela cabe em uma página do DRF.
+   * Lê a página pedida pela tela diretamente do DRF usando page e page_size.
    */
   protected getPage<R>(filter: Record<string, unknown>, mapper: (raw: any) => R): Observable<PagedResult<R>> {
     const { page, pageSize } = this.pageOf(filter);
 
-    // Página maior que a do backend (ex.: combos): busca tudo e recorta
-    if (pageSize > API_PAGE_SIZE) {
+    // Página acima do limite do backend: busca tudo e recorta
+    if (pageSize > MAX_API_PAGE_SIZE) {
       return this.listAllRaw(filter).pipe(
         map((all) =>
           this.toPaged(all.slice((page - 1) * pageSize, page * pageSize).map(mapper), all.length, page, pageSize)
@@ -120,13 +121,12 @@ export abstract class CrudService<T, TCreate, TUpdate, TId = string> {
       );
     }
 
-    const offset = (page - 1) * pageSize;
-    const apiPage = Math.floor(offset / API_PAGE_SIZE) + 1;
-    const start = offset % API_PAGE_SIZE;
-    const params = new HttpParams({ fromObject: { ...this.toParams(filter), page: String(apiPage) } });
+    const params = new HttpParams({
+      fromObject: { ...this.toParams(filter), page: String(page), page_size: String(pageSize) },
+    });
 
     return this.http.get<DrfPage<unknown>>(this.listUrl(), { params }).pipe(
-      map((res) => this.toPaged(res.results.slice(start, start + pageSize).map(mapper), res.count, page, pageSize))
+      map((res) => this.toPaged(res.results.map(mapper), res.count, page, pageSize))
     );
   }
 
@@ -134,7 +134,9 @@ export abstract class CrudService<T, TCreate, TUpdate, TId = string> {
     const params = this.toParams(filter);
     const fetch = (page: number) =>
       this.http.get<DrfPage<unknown>>(this.listUrl(), {
-        params: new HttpParams({ fromObject: { ...params, page: String(page) } }),
+        params: new HttpParams({
+          fromObject: { ...params, page: String(page), page_size: String(MAX_API_PAGE_SIZE) },
+        }),
       });
 
     return fetch(1).pipe(

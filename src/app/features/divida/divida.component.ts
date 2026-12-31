@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -60,47 +60,18 @@ import {
 } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ResponsavelAutocompleteComponent } from '../../shared/components/responsavel-autocomplete/responsavel-autocomplete.component';
 import { MoneyInputDirective } from '../../shared/directives/money-input.directive';
-
-/** Valores iniciais de um registro novo (todas as chaves de DividaSave). */
-const EMPTY_DIVIDA: DividaSave = {
-  entidadeId: '', responsavelId: '', tipoCobrancaId: 0, numeroCobranca: '',
-  bancoId: null, agencia: null, conta: null, alineaId: null,
-  dataVencimento: '', valorCobranca: 0, valorCobrancaAcao: null, statusValorAcao: null,
-  parcela: null, valorMulta: null, valorJuro: null,
-  dataAcertoMantenedora: null, valorPago: null, numeroContrato: null, responsavelAtualId: null,
-  statusBolsista: null, statusEstornado: null, codigoAluno: null, nomeAluno: null, serie: null, ano: null,
-  escolaId: null,
-  dataInicioJuro: null, dataAcertoJw: null, numeroDias: null,
-  mesInicioCorrecao: null, anoInicioCorrecao: null, indiceInicial: null,
-  mesFimCorrecao: null, anoFimCorrecao: null, indiceFinal: null, valorCorrigido: null,
-  percentualMulta: null, valorMultaJw: null, percentualJuros: null, valorJuroJw: null, valorSubtotal: null,
-  percentualHonorarios: null, valorHonorarios: null, valorTotal: null,
-  statusPagoJw: null, dataPagoJw: null, valorCobrado: null,
-  numeroRecibo: null, nomeResponsavelCobranca: null,
-  posicaoContratoId: null, posicaoChequeId: null, andamentoId: null, lugarId: null,
-  statusAcao: null, statusSpcNaoEnviar: null, statusNaoEnviarCarta: null, statusAcordo: null,
-  statusSpcBaixaManual: null, statusSpcBaixar: null,
-  pasta: null, numeroVara: null, numeroProcesso: null, dataAcao: null,
-  dataSpcEnvio: null, statusSpcEnvio: null, dataSpcBaixa: null, statusSpcBaixa: null,
-  remessaSpcEnvio: null, remessaSpcBaixa: null, dataAcertoJwMantenedora: null,
-  obsJw: null, obsResponsavel: null,
-  dataResponsavelCobranca: null, statusCancelado: null,
-};
-
-/** Campos que não podem ser enviados vazios ('' vira null no envio). */
-const REQUIRED_KEYS: (keyof DividaSave)[] = [
-  'entidadeId', 'responsavelId', 'tipoCobrancaId', 'numeroCobranca', 'dataVencimento', 'valorCobranca',
-];
-
-/** Percentuais padrão aplicados quando o campo recebe o foco vazio. */
-const DEFAULT_PERCENTUAL_MULTA = 1;
-const DEFAULT_PERCENTUAL_JUROS = 2;
-const DEFAULT_PERCENTUAL_HONORARIOS = 10;
-
-/** Tamanho das listas de apoio (combos). */
-const COMBO_PAGE_SIZE = 1000;
-
-type DividaControls = { [K in keyof DividaSave]: FormControl<DividaSave[K] | null> };
+import {
+  COMBO_PAGE_SIZE,
+  DEFAULT_PERCENTUAL_HONORARIOS,
+  DEFAULT_PERCENTUAL_JUROS,
+  DEFAULT_PERCENTUAL_MULTA,
+  EMPTY_DIVIDA,
+  buildDividaForm,
+  openDocumentResponse,
+  parseIsoDateUtc,
+  round2,
+  toDividaPayload,
+} from './divida-form.helper';
 
 @Component({
   selector: 'app-divida',
@@ -173,7 +144,7 @@ export class DividaComponent implements OnInit {
   });
 
   // ─── Formulário (abas) ──────────────────────────────────
-  readonly form = this.buildForm();
+  readonly form = buildDividaForm();
   readonly current = signal<Divida | null>(null);
   readonly isNew = signal(true);
   readonly saving = signal(false);
@@ -455,7 +426,7 @@ export class DividaComponent implements OnInit {
       return;
     }
 
-    const dto = this.toPayload();
+    const dto = toDividaPayload(this.form);
     const divida = this.current();
     this.saving.set(true);
 
@@ -584,7 +555,10 @@ export class DividaComponent implements OnInit {
       this.notification.info('Esta dívida não tem escola informada.');
       return;
     }
-    window.open(this.dividaService.documentoUrl(tipo, id), '_blank', 'noopener');
+
+    this.dividaService.baixarDocumento(tipo, id).subscribe((response) => {
+      openDocumentResponse(response, tipo);
+    });
   }
 
   // ═══════════════════════════════════════════════════════
@@ -596,8 +570,8 @@ export class DividaComponent implements OnInit {
     const atual = c.numeroDias.value;
     if (atual !== null && atual >= 1) return;
 
-    const inicio = this.parseDate(c.dataInicioJuro.value);
-    const fim = this.parseDate(c.dataAcertoJw.value);
+    const inicio = parseIsoDateUtc(c.dataInicioJuro.value);
+    const fim = parseIsoDateUtc(c.dataAcertoJw.value);
     if (inicio === null || fim === null) return;
 
     this.setCalc('numeroDias', Math.round((fim - inicio) / 86_400_000));
@@ -638,7 +612,7 @@ export class DividaComponent implements OnInit {
     const final = c.indiceFinal.value;
     if (valor === null || inicial === null || final === null || inicial === 0) return;
 
-    this.setCalc('valorCorrigido', this.round2((valor * final) / inicial));
+    this.setCalc('valorCorrigido', round2((valor * final) / inicial));
   }
 
   onFocusPercentualMulta(): void {
@@ -663,7 +637,7 @@ export class DividaComponent implements OnInit {
 
     this.setCalc(
       'valorSubtotal',
-      this.round2((c.valorCorrigido.value ?? 0) + (c.valorMulta.value ?? 0) + (c.valorJuro.value ?? 0))
+      round2((c.valorCorrigido.value ?? 0) + (c.valorMultaJw.value ?? 0) + (c.valorJuroJw.value ?? 0))
     );
   }
 
@@ -673,16 +647,17 @@ export class DividaComponent implements OnInit {
     const perc = c.percentualMulta.value;
     const valor = c.valorCobranca.value;
     if (perc === null || valor === null) return;
-    this.setCalc('valorMultaJw', this.round2((valor * perc) / 100));
+    this.setCalc('valorMultaJw', round2((valor * perc) / 100));
   }
 
-  /** valorJuroJw = valorCobranca * percentualJuros / 100 */
+  /** valorJuroJw = base * numeroDias * percentualJuros / 100 / 30 (alinhado com o servidor) */
   recalcJuroJw(): void {
     const c = this.form.controls;
     const perc = c.percentualJuros.value;
-    const valor = c.valorCobranca.value;
-    if (perc === null || valor === null) return;
-    this.setCalc('valorJuroJw', this.round2((valor * perc) / 100));
+    const base = c.valorCorrigido.value ?? c.valorCobranca.value;
+    const dias = c.numeroDias.value;
+    if (perc === null || base === null || dias === null) return;
+    this.setCalc('valorJuroJw', round2((base * dias * perc) / 100 / 30));
   }
 
   /** valorHonorarios = valorSubtotal * percentualHonorarios / 100 */
@@ -691,57 +666,12 @@ export class DividaComponent implements OnInit {
     const perc = c.percentualHonorarios.value;
     const subtotal = c.valorSubtotal.value;
     if (perc === null || subtotal === null) return;
-    this.setCalc('valorHonorarios', this.round2((subtotal * perc) / 100));
+    this.setCalc('valorHonorarios', round2((subtotal * perc) / 100));
   }
 
   // ═══════════════════════════════════════════════════════
   // Auxiliares
   // ═══════════════════════════════════════════════════════
-
-  private buildForm(): FormGroup<DividaControls> {
-    const controls = {} as Record<keyof DividaSave, FormControl<unknown>>;
-    for (const key of Object.keys(EMPTY_DIVIDA) as (keyof DividaSave)[]) {
-      controls[key] = new FormControl<unknown>(EMPTY_DIVIDA[key]);
-    }
-
-    const group = new FormGroup(controls as unknown as DividaControls);
-    const c = group.controls;
-    for (const key of REQUIRED_KEYS) {
-      c[key].addValidators(Validators.required);
-    }
-    c.numeroCobranca.addValidators(Validators.maxLength(20));
-    c.agencia.addValidators(Validators.maxLength(10));
-    c.conta.addValidators(Validators.maxLength(50));
-    c.parcela.addValidators(Validators.maxLength(50));
-    c.numeroContrato.addValidators(Validators.maxLength(50));
-    c.nomeAluno.addValidators(Validators.maxLength(100));
-    c.serie.addValidators(Validators.maxLength(50));
-    c.nomeResponsavelCobranca.addValidators(Validators.maxLength(100));
-    c.pasta.addValidators(Validators.maxLength(255));
-    c.numeroVara.addValidators(Validators.maxLength(255));
-    c.numeroProcesso.addValidators(Validators.maxLength(255));
-    for (const mes of [c.mesInicioCorrecao, c.mesFimCorrecao]) {
-      mes.addValidators([Validators.min(1), Validators.max(12)]);
-    }
-    // Registro novo começa sem entidade: responsáveis bloqueados até ela ser escolhida
-    c.responsavelId.disable({ emitEvent: false });
-    c.responsavelAtualId.disable({ emitEvent: false });
-    c.escolaId.disable({ emitEvent: false });
-    group.updateValueAndValidity();
-    return group;
-  }
-
-  /** Converte o formulário no DTO: textos vazios viram null. */
-  private toPayload(): DividaSave {
-    const raw = this.form.getRawValue() as Record<string, unknown>;
-    for (const [key, value] of Object.entries(raw)) {
-      if (typeof value === 'string') {
-        const trimmed = value.trim();
-        raw[key] = trimmed === '' ? null : trimmed;
-      }
-    }
-    return raw as unknown as DividaSave;
-  }
 
   private toListItem(d: Divida, previous: DividaListItem): DividaListItem {
     return {
@@ -831,16 +761,5 @@ export class DividaComponent implements OnInit {
     const control = this.form.controls[key];
     control.setValue(value);
     control.markAsDirty();
-  }
-
-  /** 'yyyy-MM-dd' → milissegundos UTC (evita erro de fuso). */
-  private parseDate(value: string | null): number | null {
-    if (!value || value.length < 10) return null;
-    const [y, m, d] = value.substring(0, 10).split('-').map(Number);
-    return Date.UTC(y, m - 1, d);
-  }
-
-  private round2(value: number): number {
-    return Math.round((value + Number.EPSILON) * 100) / 100;
   }
 }
