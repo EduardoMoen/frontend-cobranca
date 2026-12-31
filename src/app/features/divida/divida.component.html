@@ -701,6 +701,10 @@
           <input matInput type="number" step="1" formControlName="ano" />
         </mat-form-field>
 
+        <div class="filter-check">
+          <mat-checkbox formControlName="soDevedores" (change)="search()">Só devedores</mat-checkbox>
+        </div>
+
         <div class="filter-actions">
           <button mat-flat-button color="primary" type="submit">
             <mat-icon>search</mat-icon> Pesquisar
@@ -761,6 +765,8 @@
             *matRowDef="let row; columns: displayedColumns; let i = index"
             class="clickable"
             [class.selected]="i === selectedIndex()"
+            [class.row-nao-devedor]="isNaoDevedor(row)"
+            [class.row-nao-enviar-carta]="isSoNaoEnviarCarta(row)"
             (click)="onRowClick(i)"
             (keydown.enter)="onRowClick(i)"
             tabindex="0"

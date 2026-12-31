@@ -144,6 +144,13 @@ h1 {
   flex: 2 1 260px;
 }
 
+.filter-check {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 4px;
+}
+
 .filter-actions {
   display: flex;
   gap: 8px;
@@ -159,9 +166,38 @@ h1 {
   background-color: rgba(0, 0, 0, 0.04);
 }
 
+/* Status das dívidas no grid */
+.row-nao-devedor {
+  background-color: #fdecea;
+}
+
+.row-nao-devedor:hover {
+  background-color: #fadbd8;
+}
+
+.row-nao-enviar-carta {
+  background-color: #fff8dc;
+}
+
+.row-nao-enviar-carta:hover {
+  background-color: #fef0b8;
+}
+
 .selected,
 .selected:hover {
   background-color: rgba(25, 118, 210, 0.14);
+}
+
+.selected.row-nao-devedor,
+.selected.row-nao-devedor:hover {
+  background-color: #f6c9c5;
+  box-shadow: inset 3px 0 0 #1976d2;
+}
+
+.selected.row-nao-enviar-carta,
+.selected.row-nao-enviar-carta:hover {
+  background-color: #fae596;
+  box-shadow: inset 3px 0 0 #1976d2;
 }
 
 .num {

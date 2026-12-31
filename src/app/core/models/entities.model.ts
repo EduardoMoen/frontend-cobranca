@@ -274,6 +274,11 @@ export interface DividaListItem {
   nomeAluno: string | null;
   responsavelId: string;
   escolaId: string | null;
+  statusAcordo: boolean | null;
+  statusCancelado: boolean | null;
+  statusPagoJw: boolean | null;
+  statusEstornado: boolean | null;
+  statusNaoEnviarCarta: boolean | null;
 }
 
 // ─── Acordo ──────────────────────────────────────────────

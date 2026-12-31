@@ -115,6 +115,7 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
     // Código exato ou parte do nome do aluno (filtro "aluno" do BackEndPy)
     set('aluno', filter['aluno']);
     set('ano', filter['ano']);
+    if (filter['soDevedores'] === true) params['so_devedores'] = 'true';
     return params;
   }
 
@@ -208,6 +209,11 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
       nomeAluno: raw.nomeAluno ?? null,
       responsavelId: refId<string>(raw.responsavel) ?? '',
       escolaId: refId<string>(raw.escola),
+      statusAcordo: raw.statusAcordo ?? null,
+      statusCancelado: raw.statusCancelado ?? null,
+      statusPagoJw: raw.statusPagoJw ?? null,
+      statusEstornado: raw.statusEstornado ?? null,
+      statusNaoEnviarCarta: raw.statusNaoEnviarCarta ?? null,
     };
   }
 }

@@ -160,6 +160,7 @@ export class DividaComponent implements OnInit {
     /** Código exato do aluno ou parte do nome. */
     aluno: new FormControl<string | null>(null),
     ano: new FormControl<number | null>(null),
+    soDevedores: new FormControl<boolean>(false, { nonNullable: true }),
   });
 
   // ─── Grid e navegador ───────────────────────────────────
@@ -252,6 +253,7 @@ export class DividaComponent implements OnInit {
         numeroCobranca: f.numeroCobranca?.trim(),
         aluno: f.aluno?.trim(),
         ano: f.ano,
+        soDevedores: f.soDevedores,
         page: page + 1,
         pageSize: this.pageSize(),
       })
@@ -677,6 +679,20 @@ export class DividaComponent implements OnInit {
   // Auxiliares
   // ═══════════════════════════════════════════════════════
 
+  isNaoDevedor(item: DividaListItem): boolean {
+    return Boolean(
+      item.statusAcordo ||
+        item.statusCancelado ||
+        item.statusPagoJw ||
+        item.statusEstornado ||
+        (item.valorPago ?? 0) > 0
+    );
+  }
+
+  isSoNaoEnviarCarta(item: DividaListItem): boolean {
+    return !this.isNaoDevedor(item) && item.statusNaoEnviarCarta === true;
+  }
+
   /** Valor base efetivo: usa valorCobrancaAcao quando "Valor ação" estiver marcado. */
   private valorBase(): number | null {
     const c = this.form.controls;
@@ -700,6 +716,11 @@ export class DividaComponent implements OnInit {
       nomeAluno: d.nomeAluno,
       responsavelId: d.responsavelId,
       escolaId: d.escolaId,
+      statusAcordo: d.statusAcordo,
+      statusCancelado: d.statusCancelado,
+      statusPagoJw: d.statusPagoJw,
+      statusEstornado: d.statusEstornado,
+      statusNaoEnviarCarta: d.statusNaoEnviarCarta,
     };
   }
 
