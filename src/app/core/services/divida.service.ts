@@ -48,6 +48,7 @@ const DIVIDA_DECIMALS: Partial<Record<keyof DividaSave, number>> = {
 /** Documentos gerados pelo BackEndPy (GET autenticado). */
 export type DividaDocumento =
   | 'extrato'
+  | 'extrato-sem-honorarios'
   | 'carta'
   | 'carta-word'
   | 'carta-escola'

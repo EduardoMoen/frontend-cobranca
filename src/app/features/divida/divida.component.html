@@ -61,6 +61,10 @@
           <mat-icon>receipt_long</mat-icon>
           <span>Extrato do responsável (PDF)</span>
         </button>
+        <button mat-menu-item (click)="abrirDocumento('extrato-sem-honorarios')">
+          <mat-icon>receipt</mat-icon>
+          <span>Extrato sem honorários (PDF)</span>
+        </button>
         <button mat-menu-item (click)="abrirDocumento('carta')">
           <mat-icon>picture_as_pdf</mat-icon>
           <span>Carta do responsável (PDF)</span>
