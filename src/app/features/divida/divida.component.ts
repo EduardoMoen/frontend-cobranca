@@ -51,6 +51,7 @@ import {
   PosicaoChequeService,
   PosicaoContratoService,
   ResponsavelService,
+  TemplateCartaService,
   TipoCobrancaService,
 } from '../../core/services/domain.services';
 import { NotificationService } from '../../core/services/notification.service';
@@ -60,6 +61,11 @@ import {
 } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ResponsavelAutocompleteComponent } from '../../shared/components/responsavel-autocomplete/responsavel-autocomplete.component';
 import { MoneyInputDirective } from '../../shared/directives/money-input.directive';
+import {
+  SelecionarTemplateCartaDialogComponent,
+  SelecionarTemplateCartaDialogData,
+  SelecionarTemplateCartaDialogResult,
+} from './selecionar-template-carta-dialog.component';
 import {
   COMBO_PAGE_SIZE,
   DEFAULT_PERCENTUAL_HONORARIOS,
@@ -122,6 +128,7 @@ export class DividaComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
   private readonly responsavelService = inject(ResponsavelService);
+  private readonly templateCartaService = inject(TemplateCartaService);
   private readonly destroyRef = inject(DestroyRef);
 
   // ─── Combos ─────────────────────────────────────────────
@@ -559,6 +566,37 @@ export class DividaComponent implements OnInit {
 
     if (!id) {
       this.notification.info('Esta dívida não tem escola informada.');
+      return;
+    }
+
+    if (tipo.startsWith('carta')) {
+      this.templateCartaService.listAll().subscribe((templates) => {
+        const titulos: Record<string, string> = {
+          carta: 'Carta do responsável (PDF)',
+          'carta-word': 'Carta do responsável (Word)',
+          'carta-escola': 'Cartas da escola (PDF)',
+          'carta-escola-word': 'Cartas da escola (Word)',
+          'carta-entidade': 'Cartas da entidade (PDF)',
+          'carta-entidade-word': 'Cartas da entidade (Word)',
+        };
+        const data: SelecionarTemplateCartaDialogData = {
+          titulo: titulos[tipo] ?? 'Gerar carta',
+          templates,
+        };
+        this.dialog
+          .open<
+            SelecionarTemplateCartaDialogComponent,
+            SelecionarTemplateCartaDialogData,
+            SelecionarTemplateCartaDialogResult
+          >(SelecionarTemplateCartaDialogComponent, { data, width: '440px' })
+          .afterClosed()
+          .subscribe((result) => {
+            if (!result?.confirmed) return;
+            this.dividaService.baixarDocumento(tipo, id, result.templateId).subscribe((response) => {
+              openDocumentResponse(response, tipo);
+            });
+          });
+      });
       return;
     }
 

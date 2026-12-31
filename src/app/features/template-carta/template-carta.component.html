@@ -1,0 +1,121 @@
+<div class="page-container">
+  <div class="header">
+    <h1>Template Cartas</h1>
+  </div>
+
+  <mat-card class="form-card">
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Nome do template</mat-label>
+            <input matInput formControlName="nome" maxlength="255" placeholder="Ex.: Carta amigável 1º aviso" />
+            @if (form.controls.nome.hasError('required')) {
+              <mat-error>Informe o nome do template</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
+        <div class="vars-box">
+          <div class="vars-header">
+            <span class="vars-title">Variáveis disponíveis (clique para inserir no texto)</span>
+            <button mat-stroked-button type="button" (click)="carregarPadrao()">
+              <mat-icon>auto_fix_high</mat-icon> Carregar texto padrão
+            </button>
+          </div>
+          <div class="vars-list">
+            @for (v of variaveis; track v.chave) {
+              <button
+                type="button"
+                class="var-chip"
+                [matTooltip]="v.descricao"
+                (click)="inserirVariavel(v.chave)"
+              >
+                {{ '{{' + v.chave + '}}' }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Texto do corpo da carta</mat-label>
+          <textarea
+            #textoInput
+            matInput
+            formControlName="texto"
+            rows="12"
+            placeholder="Separe os parágrafos com uma linha em branco. O cabeçalho, os dados do responsável/aluno, a assinatura e o rodapé são inseridos automaticamente."
+          ></textarea>
+          @if (form.controls.texto.hasError('required')) {
+            <mat-error>Informe o texto do template</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="form-actions">
+          @if (editingId() !== null) {
+            <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+          }
+          <button mat-flat-button color="primary" type="submit">
+            <mat-icon>{{ editingId() !== null ? 'save' : 'add' }}</mat-icon>
+            {{ editingId() !== null ? 'Salvar alterações' : 'Adicionar template' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="grid-card">
+    <mat-card-content>
+      <div class="filter-row">
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Filtrar por nome</mat-label>
+          <input matInput #filterInput (keyup.enter)="search(filterInput.value)" />
+        </mat-form-field>
+        <button mat-stroked-button type="button" (click)="search(filterInput.value)">
+          <mat-icon>search</mat-icon> Buscar
+        </button>
+      </div>
+
+      <div class="table-container">
+        <table mat-table [dataSource]="items()">
+          <ng-container matColumnDef="nome">
+            <th mat-header-cell *matHeaderCellDef>Nome</th>
+            <td mat-cell *matCellDef="let item">{{ item.nome }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="atualizadoEm">
+            <th mat-header-cell *matHeaderCellDef>Atualizado em</th>
+            <td mat-cell *matCellDef="let item">{{ item.atualizadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="acoes">
+            <th mat-header-cell *matHeaderCellDef class="acoes-col">Ações</th>
+            <td mat-cell *matCellDef="let item" class="acoes-col">
+              <button mat-icon-button matTooltip="Editar" (click)="edit(item)" aria-label="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button color="warn" matTooltip="Excluir" (click)="remove(item)" aria-label="Excluir">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+
+        @if (items().length === 0) {
+          <p class="empty">Nenhum template cadastrado.</p>
+        }
+      </div>
+
+      <mat-paginator
+        [length]="totalCount()"
+        [pageSize]="pageSize()"
+        [pageIndex]="pageIndex()"
+        [pageSizeOptions]="[20, 50, 100]"
+        (page)="onPage($event)"
+      ></mat-paginator>
+    </mat-card-content>
+  </mat-card>
+</div>

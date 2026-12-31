@@ -6,3 +6,4 @@ export * from './envios.service';
 export * from './escola.service';
 export * from './importacao.service';
 export * from './responsavel.service';
+export * from './template-carta.service';

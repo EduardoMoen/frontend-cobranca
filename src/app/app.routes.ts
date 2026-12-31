@@ -35,6 +35,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/acordo/acordo.component').then((m) => m.AcordoComponent),
       },
+      {
+        path: 'templates-carta',
+        canActivate: [escritorioGuard],
+        loadComponent: () =>
+          import('./features/template-carta/template-carta.component').then(
+            (m) => m.TemplateCartaComponent
+          ),
+      },
       // ─── Multitenancy (todos os usuários) ───────────────
       {
         path: 'entidades',

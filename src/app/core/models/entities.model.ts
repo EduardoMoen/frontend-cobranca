@@ -345,3 +345,20 @@ export interface AcordoSave {
   parcelas: { vencimento: string; valor: number; dataPagamento: string | null }[];
   dividaIds: string[];
 }
+
+// ─── Template Carta ──────────────────────────────────────
+export interface TemplateCarta {
+  id: string;
+  nome: string;
+  texto: string;
+  escritorioId: string;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface CreateTemplateCarta {
+  nome: string;
+  texto: string;
+}
+
+export type UpdateTemplateCarta = CreateTemplateCarta;

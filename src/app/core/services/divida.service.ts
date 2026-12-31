@@ -147,11 +147,23 @@ export class DividaService extends CrudService<Divida, DividaSave, DividaSave> {
   }
 
   /** Baixa um documento autenticado (enviando o JWT via interceptor). */
-  baixarDocumento(tipo: DividaDocumento, id: string): Observable<HttpResponse<Blob>> {
-    return this.http.get(this.documentoUrl(tipo, id), {
+  baixarDocumento(
+    tipo: DividaDocumento,
+    id: string,
+    templateId?: string | null
+  ): Observable<HttpResponse<Blob>> {
+    const options: {
+      observe: 'response';
+      responseType: 'blob';
+      params?: Record<string, string>;
+    } = {
       observe: 'response',
       responseType: 'blob',
-    });
+    };
+    if (templateId) {
+      options.params = { template_id: templateId };
+    }
+    return this.http.get(this.documentoUrl(tipo, id), options);
   }
 
   /**
